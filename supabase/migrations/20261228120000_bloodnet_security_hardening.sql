@@ -234,3 +234,109 @@ WITH CHECK (sender_id = auth.uid() AND public.is_chat_participant(chat_id, auth.
 
 -- Keep this trigger helper inaccessible to API roles.
 REVOKE ALL ON FUNCTION public.prevent_response_identity_change() FROM PUBLIC, anon, authenticated;
+
+
+-- Prevent authenticated users from using the role helper to enumerate other users' roles.
+CREATE OR REPLACE FUNCTION public.has_role(_user_id uuid, _role public.app_role)
+RETURNS boolean
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = public
+AS $$
+  SELECT CASE
+    WHEN _user_id IS NULL THEN false
+    WHEN _user_id <> auth.uid()
+      AND NOT EXISTS (
+        SELECT 1 FROM public.user_roles
+        WHERE user_id = auth.uid() AND role = 'admin'::public.app_role
+      ) THEN false
+    ELSE EXISTS (
+      SELECT 1 FROM public.user_roles
+      WHERE user_id = _user_id AND role = _role
+    )
+  END;
+$$;
+REVOKE ALL ON FUNCTION public.has_role(uuid, public.app_role) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.has_role(uuid, public.app_role) TO authenticated, service_role;
+
+-- Chat membership helper must not disclose another user's membership to ordinary users.
+CREATE OR REPLACE FUNCTION public.is_chat_participant(_chat_id uuid, _user_id uuid)
+RETURNS boolean
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = public
+AS $$
+  SELECT CASE
+    WHEN _user_id IS NULL THEN false
+    WHEN _user_id <> auth.uid()
+      AND NOT EXISTS (
+        SELECT 1 FROM public.user_roles
+        WHERE user_id = auth.uid() AND role = 'admin'::public.app_role
+      ) THEN false
+    ELSE EXISTS (
+      SELECT 1 FROM public.chat_participants
+      WHERE chat_id = _chat_id AND user_id = _user_id
+    )
+  END;
+$$;
+REVOKE ALL ON FUNCTION public.is_chat_participant(uuid, uuid) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.is_chat_participant(uuid, uuid) TO authenticated, service_role;
+
+-- Non-owner participants see only active requests, not historical/closed requests.
+DROP POLICY IF EXISTS "emergencies visible to authorised participants" ON public.emergency_requests;
+CREATE POLICY "emergencies visible to authorised participants"
+ON public.emergency_requests FOR SELECT TO authenticated
+USING (
+  created_by = auth.uid()
+  OR public.has_role(auth.uid(), 'admin'::public.app_role)
+  OR (
+    status IN ('open', 'partially_fulfilled')
+    AND (
+      EXISTS (
+        SELECT 1 FROM public.donors d
+        WHERE d.user_id = auth.uid() AND d.status = 'approved'
+      )
+      OR EXISTS (
+        SELECT 1 FROM public.hospitals h
+        WHERE h.owner_id = auth.uid() AND h.status = 'approved'
+      )
+      OR EXISTS (
+        SELECT 1 FROM public.blood_banks b
+        WHERE b.owner_id = auth.uid() AND b.status = 'approved'
+      )
+    )
+  )
+  OR EXISTS (
+    SELECT 1 FROM public.emergency_responses er
+    WHERE er.request_id = emergency_requests.id
+      AND er.responder_user_id = auth.uid()
+  )
+);
+
+-- Donors and profile owners cannot approve themselves by changing a status field.
+CREATE OR REPLACE FUNCTION public.prevent_self_approval()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+BEGIN
+  IF auth.uid() IS NOT NULL
+     AND NOT public.has_role(auth.uid(), 'admin'::public.app_role)
+     AND NEW.status IS DISTINCT FROM OLD.status THEN
+    RAISE EXCEPTION 'Only administrators can change account approval status';
+  END IF;
+  RETURN NEW;
+END;
+$$;
+DROP TRIGGER IF EXISTS profiles_status_admin_only ON public.profiles;
+CREATE TRIGGER profiles_status_admin_only
+BEFORE UPDATE ON public.profiles
+FOR EACH ROW EXECUTE FUNCTION public.prevent_self_approval();
+DROP TRIGGER IF EXISTS donors_status_admin_only ON public.donors;
+CREATE TRIGGER donors_status_admin_only
+BEFORE UPDATE ON public.donors
+FOR EACH ROW EXECUTE FUNCTION public.prevent_self_approval();
+REVOKE ALL ON FUNCTION public.prevent_self_approval() FROM PUBLIC, anon, authenticated;
