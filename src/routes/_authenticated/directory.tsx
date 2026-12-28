@@ -26,8 +26,8 @@ function Directory() {
     queryKey: ["facilities"],
     queryFn: async () => {
       const [h, b] = await Promise.all([
-        supabase.from("hospitals").select("*").eq("status", "approved").order("name"),
-        supabase.from("blood_banks").select("*").eq("status", "approved").order("name"),
+        supabase.from("hospitals").select("id, name, district, city, address, phone, email, latitude, longitude, status, created_at, updated_at").eq("status", "approved").order("name"),
+        supabase.from("blood_banks").select("id, name, district, city, address, phone, email, latitude, longitude, status, created_at, updated_at").eq("status", "approved").order("name"),
       ]);
       return { hospitals: h.data ?? [], banks: b.data ?? [] };
     },

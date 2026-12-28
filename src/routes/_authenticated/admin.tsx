@@ -27,8 +27,8 @@ function Admin() {
     queryKey: ["admin-pending"],
     queryFn: async () => {
       const [h, b] = await Promise.all([
-        supabase.from("hospitals").select("*").order("created_at", { ascending: false }),
-        supabase.from("blood_banks").select("*").order("created_at", { ascending: false }),
+        supabase.from("hospitals").select("id, name, district, city, status, created_at").order("created_at", { ascending: false }),
+        supabase.from("blood_banks").select("id, name, district, city, status, created_at").order("created_at", { ascending: false }),
       ]);
       return { hospitals: h.data ?? [], banks: b.data ?? [] };
     },

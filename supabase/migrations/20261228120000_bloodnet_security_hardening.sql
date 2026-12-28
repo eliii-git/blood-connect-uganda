@@ -460,3 +460,15 @@ AS $$
 $$;
 REVOKE ALL ON FUNCTION public.get_dashboard_stats() FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.get_dashboard_stats() TO authenticated;
+
+
+-- Facility licence-document URLs are not part of the general authenticated directory.
+REVOKE SELECT ON public.hospitals, public.blood_banks FROM authenticated;
+GRANT SELECT (
+  id, owner_id, name, district, city, address, phone, email,
+  latitude, longitude, status, created_at, updated_at
+) ON public.hospitals TO authenticated;
+GRANT SELECT (
+  id, owner_id, name, district, city, address, phone, email,
+  latitude, longitude, status, created_at, updated_at
+) ON public.blood_banks TO authenticated;
