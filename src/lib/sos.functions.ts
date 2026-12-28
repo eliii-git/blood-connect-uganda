@@ -78,6 +78,7 @@ export const broadcastSos = createServerFn({ method: "POST" })
       ]),
     );
 
+    let notificationsCreated = recipientIds.length > 0;
     if (recipientIds.length) {
       const { error: notificationError } = await supabaseAdmin.from("notifications").insert(
         recipientIds.map((id) => ({
@@ -89,6 +90,7 @@ export const broadcastSos = createServerFn({ method: "POST" })
         })),
       );
       if (notificationError) {
+        notificationsCreated = false;
         console.error("[BloodNet+] SOS notifications could not all be created", notificationError);
       }
     }
@@ -105,5 +107,5 @@ export const broadcastSos = createServerFn({ method: "POST" })
       },
     });
 
-    return { recipients: recipientIds.length };
+    return { recipients: recipientIds.length, notificationsCreated };
   });

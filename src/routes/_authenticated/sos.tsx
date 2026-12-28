@@ -37,7 +37,7 @@ export const Route = createFileRoute("/_authenticated/sos")({
       { property: "og:title", content: "SOS broadcast | BloodNet+ Uganda" },
       {
         property: "og:description",
-        content: "One-tap nationwide blood SOS alert for Ugandan hospitals.",
+        content: "Critical blood alerts for approved donors and blood banks.",
       },
     ],
   }),
@@ -96,10 +96,14 @@ function SosPage() {
           notes: notes.trim() || null,
         },
       });
-      return result.recipients;
+      return result;
     },
-    onSuccess: (count) => {
-      toast.success(`SOS broadcast to ${count} accounts across Uganda`);
+    onSuccess: (result) => {
+      if (result.notificationsCreated) {
+        toast.success(`SOS request created; in-app alerts created for ${result.recipients} accounts`);
+      } else {
+        toast.error("SOS request created, but in-app alerts could not be confirmed");
+      }
       setCondition("");
       setNotes("");
       qc.invalidateQueries({ queryKey: ["sos-feed"] });

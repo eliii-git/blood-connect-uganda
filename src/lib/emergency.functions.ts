@@ -68,6 +68,7 @@ export const createEmergencyRequest = createServerFn({ method: "POST" })
       ...(banks ?? []).map((row) => row.owner_id).filter((id): id is string => !!id),
     ]));
 
+    let notificationsCreated = recipientIds.length > 0;
     if (recipientIds.length) {
       const { error: notificationError } = await supabaseAdmin.from("notifications").insert(
         recipientIds.map((id) => ({
@@ -79,6 +80,7 @@ export const createEmergencyRequest = createServerFn({ method: "POST" })
         })),
       );
       if (notificationError) {
+        notificationsCreated = false;
         console.error("[BloodNet+] Emergency notifications could not all be created", notificationError);
       }
     }
@@ -91,5 +93,5 @@ export const createEmergencyRequest = createServerFn({ method: "POST" })
       meta: { blood_type: data.bloodType, units_needed: data.units, recipients: recipientIds.length },
     });
 
-    return { id: request.id, recipients: recipientIds.length };
+    return { id: request.id, recipients: recipientIds.length, notificationsCreated };
   });

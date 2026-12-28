@@ -187,7 +187,7 @@ function NewEmergencyDialog() {
   const create = useMutation({
     mutationFn: async () => {
       if (condition.trim().length < 3) throw new Error("Describe the patient condition");
-      await createRequest({
+      return await createRequest({
         data: {
           bloodType,
           units: Math.max(1, Math.min(50, Number(units) || 1)),
@@ -198,8 +198,12 @@ function NewEmergencyDialog() {
         },
       });
     },
-    onSuccess: () => {
-      toast.success("Emergency request created and eligible accounts notified");
+    onSuccess: (result) => {
+      if (result.notificationsCreated) {
+        toast.success(`Emergency request created; in-app alerts created for ${result.recipients} accounts`);
+      } else {
+        toast.info("Emergency request created, but in-app alerts could not be confirmed");
+      }
       setOpen(false);
       setCondition("");
       setNotes("");
