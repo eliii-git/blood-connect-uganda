@@ -42,7 +42,7 @@ export const Route = createFileRoute("/_authenticated/inventory")({
 function Inventory() {
   const account = useAccount();
   const qc = useQueryClient();
-  const bankId = account.data?.bloodBankId ?? null;
+  const bankId = account.data?.orgStatus === "approved" ? (account.data?.bloodBankId ?? null) : null;
   const [bloodType, setBloodType] = useState<BloodType>("O+");
   const [units, setUnits] = useState("10");
   const [expiry, setExpiry] = useState("");

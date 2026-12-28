@@ -644,3 +644,23 @@ WITH CHECK (
     WHERE b.id = blood_bank_id AND b.owner_id = auth.uid() AND b.status = 'approved'
   )
 );
+
+
+-- Only approved blood banks may add or change inventory records.
+DROP POLICY IF EXISTS "inventory owner write" ON public.blood_inventory;
+CREATE POLICY "approved inventory owner write"
+ON public.blood_inventory FOR ALL TO authenticated
+USING (
+  public.has_role(auth.uid(), 'admin'::public.app_role)
+  OR EXISTS (
+    SELECT 1 FROM public.blood_banks b
+    WHERE b.id = blood_bank_id AND b.owner_id = auth.uid() AND b.status = 'approved'
+  )
+)
+WITH CHECK (
+  public.has_role(auth.uid(), 'admin'::public.app_role)
+  OR EXISTS (
+    SELECT 1 FROM public.blood_banks b
+    WHERE b.id = blood_bank_id AND b.owner_id = auth.uid() AND b.status = 'approved'
+  )
+);
