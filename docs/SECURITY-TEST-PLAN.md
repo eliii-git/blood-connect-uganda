@@ -67,7 +67,8 @@ Use clearly fake names, phone numbers, blood groups, facilities, and emergency r
 
 ## Functional checks
 
-1. Register a donor and confirm they can update their own contact details and availability.
+1. Register a donor and confirm the account remains pending until an administrator reviews it; confirm the donor can update permitted contact details without changing approval status.
+2. Use the administrator screen to approve/reject a synthetic donor and confirm both the donor and profile status are updated; verify only approved donors appear in the facility directory.
 2. Register a hospital and confirm it remains pending until an administrator approves it.
 3. Confirm pending hospitals cannot access the donor directory, create requests, or send SOS alerts.
 4. Approve the test hospital and confirm it can create a request and send an SOS.
