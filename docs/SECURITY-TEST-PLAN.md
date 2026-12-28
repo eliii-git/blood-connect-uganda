@@ -20,6 +20,7 @@ The following checks have been run successfully using synthetic accounts and tra
 - A donor cannot retrieve another facility's private emergency details; the request creator can.
 - Ordinary clients cannot directly insert emergency requests.
 - An approved donor can submit a response tied to their own donor record for an active request.
+- A pending blood bank cannot write inventory; an approved bank can insert and update its own inventory.
 
 Not yet tested: the complete pending-bank and inventory workflow, appointment permissions, notification and audit-log writes, messaging restrictions, the full application build/lint, end-to-end regression tests, and independent security review.
 
