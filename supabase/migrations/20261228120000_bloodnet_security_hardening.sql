@@ -273,6 +273,8 @@ $$;
 REVOKE ALL ON FUNCTION public.is_chat_participant(uuid, uuid) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.is_chat_participant(uuid, uuid) TO authenticated, service_role;
 
+-- Remove the original permissive policy before installing the restricted policy.
+DROP POLICY IF EXISTS "emergencies readable" ON public.emergency_requests;
 -- Non-owner participants see only active requests, not historical/closed requests.
 DROP POLICY IF EXISTS "emergencies visible to authorised participants" ON public.emergency_requests;
 CREATE POLICY "emergencies visible to authorised participants"
