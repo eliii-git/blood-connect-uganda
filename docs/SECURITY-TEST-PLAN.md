@@ -2,7 +2,26 @@
 
 ## Scope
 
-This plan is for a disposable Supabase staging project with synthetic accounts and synthetic records only. Do not test with real donor, patient, or hospital data. Do not apply the security migration to production until the staging checks pass and the project owner has reviewed the deployment.
+This plan now applies to the new GamEl.co Supabase project `blood-connect-ug`. Its clean schema and security migrations have been applied; the project currently contains no application records. All further testing must use synthetic accounts and records only. Do not use real donor, patient, or hospital data.
+
+
+## Checks completed on the new project
+
+The following checks have been run successfully using synthetic accounts and transaction-scoped test data. Every test transaction was rolled back, leaving no test accounts or rows behind.
+
+- RLS is enabled on all 16 application tables.
+- Anonymous users have no table-level SELECT or INSERT privileges on the application tables.
+- A donor can read their own donor row but cannot read another donor's full row.
+- A donor cannot change their own approval status.
+- An approved hospital cannot read the full donor table directly; its restricted donor-directory RPC returns only the intended directory fields.
+- A facility owner cannot change their own facility approval status; an administrator can.
+- An approved donor can see the restricted emergency feed.
+- Donors cannot directly read private emergency-condition or notes columns.
+- A donor cannot retrieve another facility's private emergency details; the request creator can.
+- Ordinary clients cannot directly insert emergency requests.
+- An approved donor can submit a response tied to their own donor record for an active request.
+
+Not yet tested: the complete pending-bank and inventory workflow, appointment permissions, notification and audit-log writes, messaging restrictions, the full application build/lint, end-to-end regression tests, and independent security review.
 
 ## Test accounts
 
