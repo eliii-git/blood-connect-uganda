@@ -59,7 +59,7 @@ export const locateDonors = createServerFn({ method: "POST" })
           .slice(0, 8)
           .map(
             (r, i) =>
-              `${i + 1}. ${r.donor.full_name} | ${r.donor.blood_type} | ${r.donor.city}, ${r.donor.district} | ${
+              `${i + 1}. Candidate ${i + 1} | ${r.donor.blood_type} | district: ${r.donor.district} | ${
                 r.distanceKm != null ? `${r.distanceKm.toFixed(1)} km` : "distance unknown"
               } | available: ${r.donor.is_available} | score ${r.match.score} | ETA ${
                 r.match.etaMinutes ?? "?"

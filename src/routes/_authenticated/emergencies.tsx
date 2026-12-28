@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { createFileRoute } from "@tanstack/react-router";
 import { Ambulance, Loader2, Plus } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { toast } from "sonner";
 
 import { Badge } from "@/components/ui/badge";
@@ -61,19 +61,8 @@ function Emergencies() {
       if (error) throw error;
       return data;
     },
+    refetchInterval: 15000,
   });
-
-  useEffect(() => {
-    const channel = supabase
-      .channel("emergency-feed")
-      .on("postgres_changes", { event: "*", schema: "public", table: "emergency_requests" }, () => {
-        qc.invalidateQueries({ queryKey: ["emergencies"] });
-      })
-      .subscribe();
-    return () => {
-      supabase.removeChannel(channel);
-    };
-  }, [qc]);
 
   const respond = useMutation({
     mutationFn: async (requestId: string) => {

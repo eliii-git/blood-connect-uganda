@@ -472,3 +472,8 @@ GRANT SELECT (
   id, owner_id, name, district, city, address, phone, email,
   latitude, longitude, status, created_at, updated_at
 ) ON public.blood_banks TO authenticated;
+
+
+-- The client now polls the restricted RPC feed; do not stream full emergency rows
+-- (which include private patient fields) through Postgres Changes.
+ALTER PUBLICATION supabase_realtime DROP TABLE public.emergency_requests;
