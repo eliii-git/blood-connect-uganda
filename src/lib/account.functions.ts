@@ -38,8 +38,6 @@ export const provisionAccount = createServerFn({ method: "POST" })
 
     // Administrator accounts must be provisioned manually by a trusted operator.
     const role = data.role;
-    const autoApprove = role === "donor";
-
     const profile = await supabaseAdmin.from("profiles").upsert({
       id: userId,
       full_name: data.fullName,
@@ -47,7 +45,7 @@ export const provisionAccount = createServerFn({ method: "POST" })
       phone: data.phone ?? null,
       district: data.district,
       city: data.city,
-      status: autoApprove ? "approved" : "pending",
+      status: "pending",
     });
     if (profile.error) throw new Error(profile.error.message);
 
@@ -64,7 +62,7 @@ export const provisionAccount = createServerFn({ method: "POST" })
         blood_type: data.bloodType ?? "O+",
         district: data.district,
         city: data.city,
-        status: "approved",
+        status: "pending",
       });
       if (donor.error) throw new Error(donor.error.message);
     }
@@ -100,7 +98,7 @@ export const provisionAccount = createServerFn({ method: "POST" })
       title: "Welcome to BloodNet+",
       body:
         role === "donor"
-          ? "Your donor account is active. Keep your availability up to date so hospitals can reach you."
+          ? "Your donor account was created and is awaiting administrator verification. It will appear in the active donor directory after approval."
           : "Your organisation account was created and is awaiting administrator approval.",
       kind: "success",
     });
