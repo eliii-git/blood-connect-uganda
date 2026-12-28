@@ -99,30 +99,7 @@ REVOKE ALL ON FUNCTION public.get_donor_directory() FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.get_donor_directory() TO authenticated;
 
 -- Only approved facilities may create or update their own emergency requests.
-DROP POLICY IF EXISTS "emergencies readable" ON public.emergency_requests;
-CREATE POLICY "emergencies visible to authorised participants"
-ON public.emergency_requests FOR SELECT TO authenticated
-USING (
-  created_by = auth.uid()
-  OR public.has_role(auth.uid(), 'admin'::public.app_role)
-  OR EXISTS (
-    SELECT 1 FROM public.donors d
-    WHERE d.user_id = auth.uid() AND d.status = 'approved'
-  )
-  OR EXISTS (
-    SELECT 1 FROM public.hospitals h
-    WHERE h.owner_id = auth.uid() AND h.status = 'approved'
-  )
-  OR EXISTS (
-    SELECT 1 FROM public.blood_banks b
-    WHERE b.owner_id = auth.uid() AND b.status = 'approved'
-  )
-  OR EXISTS (
-    SELECT 1 FROM public.emergency_responses er
-    WHERE er.request_id = emergency_requests.id
-      AND er.responder_user_id = auth.uid()
-  )
-);
+
 
 DROP POLICY IF EXISTS "hospital create emergency" ON public.emergency_requests;
 CREATE POLICY "approved hospital creates own emergency"
