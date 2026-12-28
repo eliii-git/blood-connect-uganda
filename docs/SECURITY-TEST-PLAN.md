@@ -68,28 +68,28 @@ Use clearly fake names, phone numbers, blood groups, facilities, and emergency r
 ## Functional checks
 
 1. Register a donor and confirm the account remains pending until an administrator reviews it; confirm the donor can update permitted contact details without changing approval status.
-2. Use the administrator screen to approve/reject a synthetic donor and confirm both the donor and profile status are updated; verify only approved donors appear in the facility directory.
-2. Register a hospital and confirm it remains pending until an administrator approves it.
-3. Confirm pending hospitals cannot access the donor directory, create requests, or send SOS alerts.
-4. Approve the test hospital and confirm it can create a request and send an SOS.
-5. Confirm notifications are sent only to approved, available donor accounts and approved blood-bank accounts.
-6. Confirm notification text contains only operational information and does not contain patient-condition details or private notes.
-7. Confirm the emergency feed displays operational fields but never patient-condition details or notes.
-8. Confirm the hospital that created a request can retrieve its private details, while other hospitals and donors cannot.
-9. Confirm emergency responses identify the actual authenticated donor or blood bank.
-10. Confirm donors can book only using their own donor record at an approved hospital.
-11. Confirm pending facilities cannot read or approve appointments.
-12. Confirm only the donor can cancel their appointment and only the approved facility can approve, reject, or reschedule it; appointment notes must not be exposed through the shared feed.
-13. Confirm pending blood banks cannot create or change inventory records.
-14. Confirm ordinary users cannot create chats or add arbitrary chat participants directly.
-15. Confirm administrators can review audit records and approve facilities.
+2. Use the administrator screen to approve/reject a synthetic donor and confirm both donor and profile review statuses are updated; verify only approved donors appear in the facility directory.
+3. Register a hospital and confirm it remains pending until an administrator approves it.
+4. Confirm pending hospitals cannot access the donor directory, create requests, or send SOS alerts.
+5. Approve the test hospital and confirm it can create a request and send an SOS.
+6. Confirm notifications are sent only to approved, available donor accounts and approved blood-bank accounts.
+7. Confirm notification text contains only operational information and does not contain patient-condition details or private notes.
+8. Confirm the emergency feed displays operational fields but never patient-condition details or notes.
+9. Confirm the hospital that created a request can retrieve its private details, while other hospitals and donors cannot.
+10. Confirm emergency responses identify the actual authenticated donor or blood bank.
+11. Confirm donors can book only using their own donor record at an approved hospital.
+12. Confirm pending facilities cannot read or approve appointments.
+13. Confirm only the donor can cancel their appointment and only the approved facility can approve, reject, or reschedule it; appointment notes must not be exposed through the shared feed.
+14. Confirm pending blood banks cannot create or change inventory records.
+15. Confirm ordinary users cannot create chats or add arbitrary chat participants directly.
+16. Confirm administrators can review audit records and approve facilities.
 
 ## Deployment gate
 
 Do not deploy until:
 - All expected access results pass.
 - The application builds and lint checks pass.
-- The migration succeeds on a fresh staging database and on a copy of the current schema.
+- The migration history matches the repository files and a clean isolated restore/rebuild is verified before deployment.
 - Emergency creation, SOS, donor matching, messaging, appointments, and facility approval are regression-tested.
 - A qualified reviewer has checked the RLS policies and security-definer functions.
 - The live Supabase project's current policies and migration history have been inspected and reconciled.
