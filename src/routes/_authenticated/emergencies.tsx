@@ -117,7 +117,7 @@ function Emergencies() {
             Real-time blood requests from facilities across Uganda.
           </p>
         </div>
-        {role === "hospital" && account.data?.hospitalId && (
+        {role === "hospital" && account.data?.hospitalId && account.data?.orgStatus === "approved" && (
           <NewEmergencyDialog />
         )}
       </div>
@@ -140,7 +140,6 @@ function Emergencies() {
               </Badge>
             </CardHeader>
             <CardContent className="space-y-3">
-              <p className="text-sm"></p>
               <div className="flex flex-wrap gap-2 text-xs">
                 <Badge variant="outline">{e.status}</Badge>
                 <Badge variant="outline">{timeLeft(e.needed_by)}</Badge>
@@ -162,7 +161,7 @@ function Emergencies() {
                     Cancel
                   </Button>
                 )}
-                {e.hospitals?.phone && (
+                {e.hospital_phone && (
                   <Button size="sm" variant="ghost" asChild>
                     <a href={`tel:${e.hospitals.phone}`}>Call {e.hospitals.phone}</a>
                   </Button>

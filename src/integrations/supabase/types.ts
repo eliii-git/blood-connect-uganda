@@ -674,6 +674,15 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      get_dashboard_stats: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          open_emergencies: number
+          registered_donors: number
+          blood_banks: number
+          total_units: number
+        }[]
+      }
       get_emergency_feed: {
         Args: Record<PropertyKey, never>
         Returns: {

@@ -437,3 +437,26 @@ GRANT SELECT (
 ) ON public.emergency_requests TO authenticated;
 REVOKE INSERT, UPDATE, DELETE ON public.emergency_requests FROM authenticated;
 GRANT UPDATE (status) ON public.emergency_requests TO authenticated;
+
+
+-- Aggregated dashboard figures avoid granting broad donor-table read access.
+CREATE OR REPLACE FUNCTION public.get_dashboard_stats()
+RETURNS TABLE (
+  open_emergencies bigint,
+  registered_donors bigint,
+  blood_banks bigint,
+  total_units bigint
+)
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+  SELECT
+    (SELECT count(*) FROM public.emergency_requests er WHERE er.status = 'open'),
+    (SELECT count(*) FROM public.donors d WHERE d.status = 'approved'),
+    (SELECT count(*) FROM public.blood_banks b WHERE b.status = 'approved'),
+    (SELECT COALESCE(sum(bi.units), 0)::bigint FROM public.blood_inventory bi);
+$$;
+REVOKE ALL ON FUNCTION public.get_dashboard_stats() FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.get_dashboard_stats() TO authenticated;

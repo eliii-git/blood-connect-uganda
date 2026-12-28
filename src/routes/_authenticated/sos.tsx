@@ -32,7 +32,7 @@ export const Route = createFileRoute("/_authenticated/sos")({
       {
         name: "description",
         content:
-          "Hospitals broadcast an SOS blood alert to every donor, blood bank and hospital on the BloodNet+ network.",
+          "Approved hospitals send critical blood alerts to registered donors and blood banks on the BloodNet+ network.",
       },
       { property: "og:title", content: "SOS broadcast | BloodNet+ Uganda" },
       {
@@ -85,7 +85,7 @@ function SosPage() {
 
   const broadcast = useMutation({
     mutationFn: async () => {
-      if (!isHospital) throw new Error("Only verified hospitals can raise an SOS");
+      if (!isHospital) throw new Error("Only approved hospitals can raise an SOS");
       if (condition.trim().length < 3) throw new Error("Describe the emergency");
       const result = await sendSos({
         data: {
