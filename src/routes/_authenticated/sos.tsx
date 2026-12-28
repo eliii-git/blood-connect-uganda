@@ -62,7 +62,7 @@ function SosPage() {
   const account = useAccount();
   const qc = useQueryClient();
   const sendSos = useServerFn(broadcastSos);
-  const isHospital = account.data?.role === "hospital" && !!account.data?.hospitalId;
+  const isHospital = account.data?.role === "hospital" && !!account.data?.hospitalId && account.data?.orgStatus === "approved";
 
   const [bloodType, setBloodType] = useState<BloodType>("O-");
   const [units, setUnits] = useState("4");
@@ -74,8 +74,7 @@ function SosPage() {
     queryKey: ["sos-feed"],
     queryFn: async () => {
       const { data, error } = await supabase
-        .from("emergency_requests")
-        .select("id, blood_type, units_needed, patient_condition, status, needed_by, created_at, hospitals(name, district)")
+        .rpc("get_emergency_feed")
         .eq("urgency", "critical")
         .order("created_at", { ascending: false })
         .limit(8);
@@ -116,8 +115,7 @@ function SosPage() {
           <Siren className="size-7 text-destructive" /> SOS broadcast
         </h1>
         <p className="text-sm text-muted-foreground">
-          A critical alert delivered instantly to every donor, blood bank and hospital on the
-          network.
+          A critical alert sent to approved, available donors and approved blood banks.
         </p>
       </div>
 
@@ -136,7 +134,7 @@ function SosPage() {
             <CardDescription>
               {isHospital
                 ? "Use only for life-threatening shortages. Every broadcast is audit-logged."
-                : "Only verified hospital accounts can broadcast an SOS."}
+                : "Only approved hospital accounts can broadcast an SOS."}
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
@@ -229,13 +227,13 @@ function SosPage() {
               <div key={r.id} className="rounded-xl border border-border p-3">
                 <div className="flex items-center gap-2">
                   <Badge variant="destructive">{r.blood_type}</Badge>
-                  <p className="truncate text-sm font-semibold">{r.hospitals?.name}</p>
+                  <p className="truncate text-sm font-semibold">{r.hospital_name}</p>
                   <Badge variant="outline" className="ml-auto">
                     {timeLeft(r.needed_by)}
                   </Badge>
                 </div>
                 <p className="mt-1 text-xs text-muted-foreground">
-                  {r.units_needed} units &middot; {r.patient_condition}
+                  {r.units_needed} units
                 </p>
                 <p className="text-xs text-muted-foreground">{formatEAT(r.created_at)}</p>
               </div>

@@ -674,6 +674,27 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      get_emergency_feed: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          id: string
+          blood_type: Database["public"]["Enums"]["blood_type"]
+          units_needed: number
+          units_received: number
+          urgency: Database["public"]["Enums"]["urgency_level"]
+          status: Database["public"]["Enums"]["request_status"]
+          needed_by: string
+          created_at: string
+          created_by: string | null
+          hospital_name: string | null
+          hospital_district: string | null
+          hospital_phone: string | null
+        }[]
+      }
+      get_emergency_private_details: {
+        Args: { _request_id: string }
+        Returns: { patient_condition: string | null; notes: string | null }[]
+      }
       get_donor_directory: {
         Args: Record<PropertyKey, never>
         Returns: {

@@ -51,10 +51,7 @@ function Dashboard() {
     queryKey: ["dashboard-emergencies"],
     queryFn: async () => {
       const { data } = await supabase
-        .from("emergency_requests")
-        .select(
-          "id, blood_type, units_needed, urgency, needed_by, created_at, hospitals(name, district)",
-        )
+        .rpc("get_emergency_feed")
         .eq("status", "open")
         .order("created_at", { ascending: false })
         .limit(5);
@@ -106,10 +103,10 @@ function Dashboard() {
               </span>
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-semibold">
-                  {e.hospitals?.name ?? "Unknown facility"}
+                  {e.hospital_name ?? "Unknown facility"}
                 </p>
                 <p className="text-xs text-muted-foreground">
-                  {e.units_needed} units &middot; {e.hospitals?.district} &middot;{" "}
+                  {e.units_needed} units &middot; {e.hospital_district} &middot;{" "}
                   {formatEAT(e.created_at)}
                 </p>
               </div>
