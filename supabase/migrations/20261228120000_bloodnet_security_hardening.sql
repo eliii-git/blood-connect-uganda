@@ -491,3 +491,117 @@ GRANT SELECT (
 -- The client now polls the restricted RPC feed; do not stream full emergency rows
 -- (which include private patient fields) through Postgres Changes.
 ALTER PUBLICATION supabase_realtime DROP TABLE public.emergency_requests;
+
+
+-- Preserve appointment visibility after restricting direct donor-record reads.
+CREATE OR REPLACE FUNCTION public.get_my_appointments()
+RETURNS TABLE (
+  id uuid,
+  donor_id uuid,
+  donor_user_id uuid,
+  hospital_id uuid,
+  blood_bank_id uuid,
+  scheduled_at timestamptz,
+  status public.appointment_status,
+  created_at timestamptz,
+  hospital_name text,
+  hospital_district text,
+  donor_name text,
+  donor_blood_type public.blood_type
+)
+LANGUAGE plpgsql
+STABLE
+SECURITY DEFINER
+SET search_path = pg_catalog, public, pg_temp
+AS $$
+BEGIN
+  IF auth.uid() IS NULL THEN
+    RAISE EXCEPTION 'Authentication is required';
+  END IF;
+
+  RETURN QUERY
+  SELECT a.id, a.donor_id, a.donor_user_id, a.hospital_id, a.blood_bank_id,
+         a.scheduled_at, a.status, a.created_at,
+         h.name, h.district, d.full_name, d.blood_type
+  FROM public.appointments a
+  LEFT JOIN public.hospitals h ON h.id = a.hospital_id
+  LEFT JOIN public.donors d ON d.id = a.donor_id
+  LEFT JOIN public.blood_banks b ON b.id = a.blood_bank_id
+  WHERE a.donor_user_id = auth.uid()
+     OR h.owner_id = auth.uid()
+     OR b.owner_id = auth.uid()
+     OR public.has_role(auth.uid(), 'admin'::public.app_role)
+  ORDER BY a.scheduled_at ASC;
+END;
+$$;
+REVOKE ALL ON FUNCTION public.get_my_appointments() FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.get_my_appointments() TO authenticated;
+
+DROP POLICY IF EXISTS "appointments insert" ON public.appointments;
+CREATE POLICY "donor books at approved hospital"
+ON public.appointments FOR INSERT TO authenticated
+WITH CHECK (
+  donor_user_id = auth.uid()
+  AND blood_bank_id IS NULL
+  AND EXISTS (
+    SELECT 1 FROM public.donors d
+    WHERE d.id = donor_id AND d.user_id = auth.uid() AND d.status = 'approved'
+  )
+  AND EXISTS (
+    SELECT 1 FROM public.hospitals h
+    WHERE h.id = hospital_id AND h.status = 'approved'
+  )
+);
+
+CREATE OR REPLACE FUNCTION public.guard_appointment_updates()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = pg_catalog, public, pg_temp
+AS $$
+DECLARE
+  is_admin boolean;
+  is_facility_owner boolean;
+BEGIN
+  IF auth.uid() IS NULL THEN
+    RETURN NEW;
+  END IF;
+
+  is_admin := public.has_role(auth.uid(), 'admin'::public.app_role);
+  IF is_admin THEN
+    RETURN NEW;
+  END IF;
+
+  IF NEW.donor_id IS DISTINCT FROM OLD.donor_id
+     OR NEW.donor_user_id IS DISTINCT FROM OLD.donor_user_id
+     OR NEW.hospital_id IS DISTINCT FROM OLD.hospital_id
+     OR NEW.blood_bank_id IS DISTINCT FROM OLD.blood_bank_id
+     OR NEW.scheduled_at IS DISTINCT FROM OLD.scheduled_at
+     OR NEW.notes IS DISTINCT FROM OLD.notes THEN
+    RAISE EXCEPTION 'Appointment identity and details cannot be changed directly';
+  END IF;
+
+  SELECT EXISTS (
+    SELECT 1 FROM public.hospitals h
+    WHERE h.id = OLD.hospital_id AND h.owner_id = auth.uid() AND h.status = 'approved'
+  ) OR EXISTS (
+    SELECT 1 FROM public.blood_banks b
+    WHERE b.id = OLD.blood_bank_id AND b.owner_id = auth.uid() AND b.status = 'approved'
+  ) INTO is_facility_owner;
+
+  IF OLD.donor_user_id = auth.uid() AND NEW.status = 'cancelled' THEN
+    RETURN NEW;
+  END IF;
+
+  IF is_facility_owner AND NEW.status IN ('approved', 'rejected', 'rescheduled') THEN
+    RETURN NEW;
+  END IF;
+
+  RAISE EXCEPTION 'You are not authorised to make this appointment change';
+END;
+$$;
+DROP TRIGGER IF EXISTS appointments_update_guard ON public.appointments;
+CREATE TRIGGER appointments_update_guard
+BEFORE UPDATE ON public.appointments
+FOR EACH ROW EXECUTE FUNCTION public.guard_appointment_updates();
+REVOKE ALL ON FUNCTION public.guard_appointment_updates() FROM PUBLIC, anon, authenticated;
