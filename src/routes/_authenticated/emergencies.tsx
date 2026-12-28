@@ -152,7 +152,7 @@ function Emergencies() {
                 )}
                 {e.hospital_phone && (
                   <Button size="sm" variant="ghost" asChild>
-                    <a href={`tel:${e.hospitals.phone}`}>Call {e.hospitals.phone}</a>
+                    <a href={`tel:${e.hospital_phone}`}>Call {e.hospital_phone}</a>
                   </Button>
                 )}
               </div>
