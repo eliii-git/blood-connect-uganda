@@ -528,8 +528,8 @@ BEGIN
   LEFT JOIN public.donors d ON d.id = a.donor_id
   LEFT JOIN public.blood_banks b ON b.id = a.blood_bank_id
   WHERE a.donor_user_id = auth.uid()
-     OR h.owner_id = auth.uid()
-     OR b.owner_id = auth.uid()
+     OR (h.owner_id = auth.uid() AND h.status = 'approved')
+     OR (b.owner_id = auth.uid() AND b.status = 'approved')
      OR public.has_role(auth.uid(), 'admin'::public.app_role)
   ORDER BY a.scheduled_at ASC;
 END;
@@ -547,6 +547,8 @@ WITH CHECK (
     SELECT 1 FROM public.donors d
     WHERE d.id = donor_id AND d.user_id = auth.uid() AND d.status = 'approved'
   )
+  AND public.has_role(auth.uid(), 'donor'::public.app_role)
+  AND status = 'scheduled'
   AND EXISTS (
     SELECT 1 FROM public.hospitals h
     WHERE h.id = hospital_id AND h.status = 'approved'
@@ -605,3 +607,48 @@ CREATE TRIGGER appointments_update_guard
 BEFORE UPDATE ON public.appointments
 FOR EACH ROW EXECUTE FUNCTION public.guard_appointment_updates();
 REVOKE ALL ON FUNCTION public.guard_appointment_updates() FROM PUBLIC, anon, authenticated;
+
+
+DROP POLICY IF EXISTS "appointments read" ON public.appointments;
+CREATE POLICY "appointment participants read"
+ON public.appointments FOR SELECT TO authenticated
+USING (
+  donor_user_id = auth.uid()
+  OR public.has_role(auth.uid(), 'admin'::public.app_role)
+  OR EXISTS (
+    SELECT 1 FROM public.hospitals h
+    WHERE h.id = hospital_id AND h.owner_id = auth.uid() AND h.status = 'approved'
+  )
+  OR EXISTS (
+    SELECT 1 FROM public.blood_banks b
+    WHERE b.id = blood_bank_id AND b.owner_id = auth.uid() AND b.status = 'approved'
+  )
+);
+
+DROP POLICY IF EXISTS "appointments update" ON public.appointments;
+CREATE POLICY "appointment participants update"
+ON public.appointments FOR UPDATE TO authenticated
+USING (
+  donor_user_id = auth.uid()
+  OR public.has_role(auth.uid(), 'admin'::public.app_role)
+  OR EXISTS (
+    SELECT 1 FROM public.hospitals h
+    WHERE h.id = hospital_id AND h.owner_id = auth.uid() AND h.status = 'approved'
+  )
+  OR EXISTS (
+    SELECT 1 FROM public.blood_banks b
+    WHERE b.id = blood_bank_id AND b.owner_id = auth.uid() AND b.status = 'approved'
+  )
+)
+WITH CHECK (
+  donor_user_id = auth.uid()
+  OR public.has_role(auth.uid(), 'admin'::public.app_role)
+  OR EXISTS (
+    SELECT 1 FROM public.hospitals h
+    WHERE h.id = hospital_id AND h.owner_id = auth.uid() AND h.status = 'approved'
+  )
+  OR EXISTS (
+    SELECT 1 FROM public.blood_banks b
+    WHERE b.id = blood_bank_id AND b.owner_id = auth.uid() AND b.status = 'approved'
+  )
+);

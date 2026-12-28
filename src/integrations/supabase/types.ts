@@ -674,6 +674,23 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      get_my_appointments: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          id: string
+          donor_id: string | null
+          donor_user_id: string | null
+          hospital_id: string | null
+          blood_bank_id: string | null
+          scheduled_at: string
+          status: Database["public"]["Enums"]["appointment_status"]
+          created_at: string
+          hospital_name: string | null
+          hospital_district: string | null
+          donor_name: string | null
+          donor_blood_type: Database["public"]["Enums"]["blood_type"] | null
+        }[]
+      }
       get_dashboard_stats: {
         Args: Record<PropertyKey, never>
         Returns: {
