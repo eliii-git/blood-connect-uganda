@@ -56,7 +56,10 @@ Use clearly fake names, phone numbers, blood groups, facilities, and emergency r
 7. Confirm the emergency feed displays operational fields but never patient-condition details or notes.
 8. Confirm the hospital that created a request can retrieve its private details, while other hospitals and donors cannot.
 9. Confirm emergency responses identify the actual authenticated donor or blood bank.
-10. Confirm administrators can review audit records and approve facilities.
+10. Confirm donors can book only using their own donor record at an approved hospital.
+11. Confirm pending facilities cannot read or approve appointments.
+12. Confirm only the donor can cancel their appointment and only the approved facility can approve, reject, or reschedule it.
+13. Confirm administrators can review audit records and approve facilities.
 
 ## Deployment gate
 
