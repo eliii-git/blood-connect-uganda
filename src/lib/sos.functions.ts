@@ -40,7 +40,8 @@ export const broadcastSos = createServerFn({ method: "POST" })
       throw new Error("Your hospital must be approved before raising an SOS");
     }
 
-    const { data: request, error } = await supabase
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: request, error } = await supabaseAdmin
       .from("emergency_requests")
       .insert({
         hospital_id: hospital.id,
@@ -56,7 +57,6 @@ export const broadcastSos = createServerFn({ method: "POST" })
       .single();
     if (error) throw new Error(error.message);
 
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const [{ data: donorRows }, { data: bankRows }] = await Promise.all([
       supabaseAdmin
         .from("donors")
