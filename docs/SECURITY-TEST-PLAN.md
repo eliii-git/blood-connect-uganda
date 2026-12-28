@@ -60,7 +60,8 @@ Use clearly fake names, phone numbers, blood groups, facilities, and emergency r
 11. Confirm pending facilities cannot read or approve appointments.
 12. Confirm only the donor can cancel their appointment and only the approved facility can approve, reject, or reschedule it; appointment notes must not be exposed through the shared feed.
 13. Confirm pending blood banks cannot create or change inventory records.
-14. Confirm administrators can review audit records and approve facilities.
+14. Confirm ordinary users cannot create chats or add arbitrary chat participants directly.
+15. Confirm administrators can review audit records and approve facilities.
 
 ## Deployment gate
 

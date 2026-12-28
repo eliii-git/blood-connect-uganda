@@ -659,3 +659,9 @@ WITH CHECK (
 -- Appointment notes are not part of the shared appointment feed.
 REVOKE SELECT ON public.appointments FROM PUBLIC, anon, authenticated;
 GRANT SELECT (id) ON public.appointments TO authenticated;
+
+
+-- Until chat creation is implemented through a trusted emergency workflow,
+-- ordinary clients must not create chats or invite arbitrary accounts.
+DROP POLICY IF EXISTS "chats insert" ON public.chats;
+DROP POLICY IF EXISTS "cp insert" ON public.chat_participants;
