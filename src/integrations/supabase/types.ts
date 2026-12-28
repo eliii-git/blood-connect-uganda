@@ -10,7 +10,7 @@ export type Database = {
   // Allows to automatically instantiate createClient with right options
   // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
-    PostgrestVersion: "14.15"
+    PostgrestVersion: "17.2"
   }
   public: {
     Tables: {
@@ -27,6 +27,7 @@ export type Database = {
           status: Database["public"]["Enums"]["appointment_status"]
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           blood_bank_id?: string | null
           created_at?: string
@@ -85,6 +86,7 @@ export type Database = {
           id: string
           meta: Json | null
         }
+        ComputedFields: never
         Insert: {
           action: string
           actor_id?: string | null
@@ -122,6 +124,7 @@ export type Database = {
           status: Database["public"]["Enums"]["approval_status"]
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           address?: string | null
           city?: string
@@ -167,6 +170,7 @@ export type Database = {
           units: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           batch_code?: string | null
           blood_bank_id: string
@@ -205,6 +209,7 @@ export type Database = {
           id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           entity_id: string
@@ -226,6 +231,7 @@ export type Database = {
           chat_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           chat_id: string
           user_id: string
@@ -251,6 +257,7 @@ export type Database = {
           id: string
           subject: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           created_by?: string | null
@@ -288,6 +295,7 @@ export type Database = {
           user_id: string | null
           weight_kg: number | null
         }
+        ComputedFields: never
         Insert: {
           blood_type: Database["public"]["Enums"]["blood_type"]
           city?: string
@@ -350,6 +358,7 @@ export type Database = {
           updated_at: string
           urgency: Database["public"]["Enums"]["urgency_level"]
         }
+        ComputedFields: never
         Insert: {
           blood_type: Database["public"]["Enums"]["blood_type"]
           created_at?: string
@@ -404,6 +413,7 @@ export type Database = {
           status: Database["public"]["Enums"]["response_status"]
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           blood_bank_id?: string | null
           created_at?: string
@@ -471,6 +481,7 @@ export type Database = {
           status: Database["public"]["Enums"]["approval_status"]
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           address?: string | null
           city?: string
@@ -514,6 +525,7 @@ export type Database = {
           is_read: boolean
           sender_id: string
         }
+        ComputedFields: never
         Insert: {
           body: string
           chat_id: string
@@ -551,6 +563,7 @@ export type Database = {
           title: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           body?: string | null
           created_at?: string
@@ -588,6 +601,7 @@ export type Database = {
           status: Database["public"]["Enums"]["approval_status"]
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           avatar_url?: string | null
           city?: string | null
@@ -628,6 +642,7 @@ export type Database = {
           score: number
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           comment?: string | null
           created_at?: string
@@ -655,6 +670,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -674,6 +690,68 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      get_dashboard_stats: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          blood_banks: number
+          open_emergencies: number
+          registered_donors: number
+          total_units: number
+        }[]
+      }
+      get_donor_directory: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          blood_type: Database["public"]["Enums"]["blood_type"]
+          city: string
+          district: string
+          full_name: string
+          id: string
+          is_available: boolean
+          last_donation_date: string
+          latitude: number
+          longitude: number
+          phone: string
+          total_donations: number
+        }[]
+      }
+      get_emergency_feed: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          blood_type: Database["public"]["Enums"]["blood_type"]
+          created_at: string
+          hospital_district: string
+          hospital_name: string
+          hospital_phone: string
+          id: string
+          is_mine: boolean
+          needed_by: string
+          status: Database["public"]["Enums"]["request_status"]
+          units_needed: number
+          units_received: number
+          urgency: Database["public"]["Enums"]["urgency_level"]
+        }[]
+      }
+      get_emergency_private_details: {
+        Args: { _request_id: string }
+        Returns: {
+          notes: string
+          patient_condition: string
+        }[]
+      }
+      get_my_appointments: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          created_at: string
+          donor_blood_type: Database["public"]["Enums"]["blood_type"]
+          donor_name: string
+          hospital_district: string
+          hospital_name: string
+          id: string
+          scheduled_at: string
+          status: Database["public"]["Enums"]["appointment_status"]
+        }[]
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -720,12 +798,12 @@ export type Tables<
   DefaultSchemaTableNameOrOptions extends
     | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
         DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
-    : never = never,
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -749,11 +827,11 @@ export type TablesInsert<
   DefaultSchemaTableNameOrOptions extends
     | keyof DefaultSchema["Tables"]
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
-    : never = never,
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -774,11 +852,11 @@ export type TablesUpdate<
   DefaultSchemaTableNameOrOptions extends
     | keyof DefaultSchema["Tables"]
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
-    : never = never,
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -799,11 +877,11 @@ export type Enums<
   DefaultSchemaEnumNameOrOptions extends
     | keyof DefaultSchema["Enums"]
     | { schema: keyof DatabaseWithoutInternals },
-  EnumName extends DefaultSchemaEnumNameOrOptions extends {
+  EnumName extends (DefaultSchemaEnumNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
-    : never = never,
+    : never) = never,
 > = DefaultSchemaEnumNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -816,11 +894,11 @@ export type CompositeTypes<
   PublicCompositeTypeNameOrOptions extends
     | keyof DefaultSchema["CompositeTypes"]
     | { schema: keyof DatabaseWithoutInternals },
-  CompositeTypeName extends PublicCompositeTypeNameOrOptions extends {
+  CompositeTypeName extends (PublicCompositeTypeNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
-    : never = never,
+    : never) = never,
 > = PublicCompositeTypeNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }

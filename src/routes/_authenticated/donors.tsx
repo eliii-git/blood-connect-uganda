@@ -39,10 +39,7 @@ function DonorNetwork() {
     queryKey: ["donor-network"],
     queryFn: async () => {
       const { data, error } = await supabase
-        .from("donors")
-        .select("*")
-        .order("total_donations", { ascending: false })
-        .limit(200);
+        .rpc("get_donor_directory");
       if (error) throw error;
       return data;
     },

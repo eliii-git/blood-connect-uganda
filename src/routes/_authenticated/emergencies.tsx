@@ -1,7 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
 import { createFileRoute } from "@tanstack/react-router";
 import { Ambulance, Loader2, Plus } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { toast } from "sonner";
 
 import { Badge } from "@/components/ui/badge";
@@ -28,6 +29,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { useAccount, useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 import { BLOOD_TYPES, formatEAT, timeLeft, type BloodType } from "@/lib/uganda";
+import { createEmergencyRequest } from "@/lib/emergency.functions";
 
 export const Route = createFileRoute("/_authenticated/emergencies")({
   head: () => ({
@@ -54,27 +56,13 @@ function Emergencies() {
     queryKey: ["emergencies"],
     queryFn: async () => {
       const { data, error } = await supabase
-        .from("emergency_requests")
-        .select(
-          "id, blood_type, units_needed, units_received, patient_condition, urgency, notes, status, needed_by, created_at, created_by, hospitals(name, district, phone)",
-        )
+        .rpc("get_emergency_feed")
         .order("created_at", { ascending: false });
       if (error) throw error;
       return data;
     },
+    refetchInterval: 15000,
   });
-
-  useEffect(() => {
-    const channel = supabase
-      .channel("emergency-feed")
-      .on("postgres_changes", { event: "*", schema: "public", table: "emergency_requests" }, () => {
-        qc.invalidateQueries({ queryKey: ["emergencies"] });
-      })
-      .subscribe();
-    return () => {
-      supabase.removeChannel(channel);
-    };
-  }, [qc]);
 
   const respond = useMutation({
     mutationFn: async (requestId: string) => {
@@ -118,8 +106,8 @@ function Emergencies() {
             Real-time blood requests from facilities across Uganda.
           </p>
         </div>
-        {role === "hospital" && account.data?.hospitalId && (
-          <NewEmergencyDialog hospitalId={account.data.hospitalId} />
+        {role === "hospital" && account.data?.hospitalId && account.data?.orgStatus === "approved" && (
+          <NewEmergencyDialog />
         )}
       </div>
 
@@ -131,9 +119,9 @@ function Emergencies() {
                 {e.blood_type}
               </span>
               <div className="min-w-0 flex-1">
-                <CardTitle className="truncate text-base">{e.hospitals?.name}</CardTitle>
+                <CardTitle className="truncate text-base">{e.hospital_name}</CardTitle>
                 <CardDescription>
-                  {e.units_needed} units needed &middot; {e.hospitals?.district}
+                  {e.units_needed} units needed &middot; {e.hospital_district}
                 </CardDescription>
               </div>
               <Badge variant={e.urgency === "critical" ? "destructive" : "secondary"}>
@@ -141,8 +129,7 @@ function Emergencies() {
               </Badge>
             </CardHeader>
             <CardContent className="space-y-3">
-              <p className="text-sm">{e.patient_condition}</p>
-              {e.notes && <p className="text-xs text-muted-foreground">{e.notes}</p>}
+              {e.is_mine && <PrivateRequestDetails requestId={e.id} />}
               <div className="flex flex-wrap gap-2 text-xs">
                 <Badge variant="outline">{e.status}</Badge>
                 <Badge variant="outline">{timeLeft(e.needed_by)}</Badge>
@@ -159,14 +146,14 @@ function Emergencies() {
                     Accept request
                   </Button>
                 )}
-                {e.created_by === user?.id && e.status === "open" && (
+                {e.is_mine && e.status === "open" && (
                   <Button size="sm" variant="outline" onClick={() => cancel.mutate(e.id)}>
                     Cancel
                   </Button>
                 )}
-                {e.hospitals?.phone && (
+                {e.hospital_phone && (
                   <Button size="sm" variant="ghost" asChild>
-                    <a href={`tel:${e.hospitals.phone}`}>Call {e.hospitals.phone}</a>
+                    <a href={`tel:${e.hospital_phone}`}>Call {e.hospital_phone}</a>
                   </Button>
                 )}
               </div>
@@ -186,9 +173,9 @@ function Emergencies() {
   );
 }
 
-function NewEmergencyDialog({ hospitalId }: { hospitalId: string }) {
+function NewEmergencyDialog() {
   const qc = useQueryClient();
-  const { user } = useAuth();
+  const createRequest = useServerFn(createEmergencyRequest);
   const [open, setOpen] = useState(false);
   const [bloodType, setBloodType] = useState<BloodType>("O-");
   const [units, setUnits] = useState("2");
@@ -200,49 +187,23 @@ function NewEmergencyDialog({ hospitalId }: { hospitalId: string }) {
   const create = useMutation({
     mutationFn: async () => {
       if (condition.trim().length < 3) throw new Error("Describe the patient condition");
-      const { data, error } = await supabase
-        .from("emergency_requests")
-        .insert({
-          hospital_id: hospitalId,
-          created_by: user!.id,
-          blood_type: bloodType,
-          units_needed: Math.max(1, Number(units) || 1),
-          patient_condition: condition.trim(),
-          urgency: urgency as "high",
+      return await createRequest({
+        data: {
+          bloodType,
+          units: Math.max(1, Math.min(50, Number(units) || 1)),
+          condition: condition.trim(),
+          urgency: urgency as "low" | "moderate" | "high" | "critical",
+          hours: Math.max(1, Math.min(72, Number(hours) || 1)),
           notes: notes.trim() || null,
-          needed_by: new Date(Date.now() + Number(hours) * 3600_000).toISOString(),
-        })
-        .select("id")
-        .single();
-      if (error) throw error;
-
-      // Alert every compatible, available donor that has an account.
-      const { data: donors } = await supabase
-        .from("donors")
-        .select("user_id")
-        .eq("is_available", true)
-        .not("user_id", "is", null);
-      if (donors?.length) {
-        await supabase.from("notifications").insert(
-          donors.map((d) => ({
-            user_id: d.user_id as string,
-            title: `Urgent: ${bloodType} blood needed`,
-            body: `${units} units required. ${condition.trim()}`,
-            kind: "emergency",
-            link: "/emergencies",
-          })),
-        );
-      }
-      await supabase.from("audit_logs").insert({
-        actor_id: user!.id,
-        action: "emergency.created",
-        entity_type: "emergency_request",
-        entity_id: data.id,
-        meta: { blood_type: bloodType, units_needed: units },
+        },
       });
     },
-    onSuccess: () => {
-      toast.success("Emergency broadcast to the network");
+    onSuccess: (result) => {
+      if (result.notificationsCreated) {
+        toast.success(`Emergency request created; in-app alerts created for ${result.recipients} accounts`);
+      } else {
+        toast.info("Emergency request created, but in-app alerts could not be confirmed");
+      }
       setOpen(false);
       setCondition("");
       setNotes("");
@@ -262,7 +223,7 @@ function NewEmergencyDialog({ hospitalId }: { hospitalId: string }) {
         <DialogHeader>
           <DialogTitle>Raise an emergency request</DialogTitle>
           <DialogDescription>
-            Every available donor in the network is notified immediately.
+            Approved available donors and approved blood banks are notified. Patient details are not included in the notification.
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-4">
@@ -347,5 +308,47 @@ function NewEmergencyDialog({ hospitalId }: { hospitalId: string }) {
         </div>
       </DialogContent>
     </Dialog>
+  );
+}
+
+
+function PrivateRequestDetails({ requestId }: { requestId: string }) {
+  const [expanded, setExpanded] = useState(false);
+  const details = useQuery({
+    queryKey: ["emergency-private-details", requestId],
+    enabled: expanded,
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc("get_emergency_private_details", {
+        _request_id: requestId,
+      });
+      if (error) throw error;
+      return data?.[0] ?? null;
+    },
+  });
+
+  return (
+    <div className="rounded-lg border border-border p-3">
+      <Button
+        size="sm"
+        variant="ghost"
+        onClick={() => setExpanded((value) => !value)}
+      >
+        {expanded ? "Hide private details" : "View private details"}
+      </Button>
+      {expanded && (
+        <div className="mt-2 space-y-1 text-sm">
+          {details.isLoading && <p className="text-muted-foreground">Loading details…</p>}
+          {details.error && <p className="text-destructive">Could not load private details.</p>}
+          {details.data && (
+            <>
+              <p>{details.data.patient_condition}</p>
+              {details.data.notes && (
+                <p className="text-xs text-muted-foreground">{details.data.notes}</p>
+              )}
+            </>
+          )}
+        </div>
+      )}
+    </div>
   );
 }

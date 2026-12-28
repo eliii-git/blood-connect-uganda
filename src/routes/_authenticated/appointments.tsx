@@ -57,8 +57,7 @@ function Appointments() {
     enabled: !!user,
     queryFn: async () => {
       const { data, error } = await supabase
-        .from("appointments")
-        .select("*, hospitals(name, district), donors(full_name, blood_type)")
+        .rpc("get_my_appointments")
         .order("scheduled_at", { ascending: true });
       if (error) throw error;
       return data;
@@ -147,10 +146,10 @@ function Appointments() {
               <CalendarClock className="size-5 text-primary" />
               <div className="min-w-0 flex-1">
                 <p className="text-sm font-semibold">
-                  {a.hospitals?.name ?? "Facility"} &middot; {formatEAT(a.scheduled_at)}
+                  {a.hospital_name ?? "Facility"} &middot; {formatEAT(a.scheduled_at)}
                 </p>
                 <p className="text-xs text-muted-foreground">
-                  {a.donors?.full_name} {a.donors?.blood_type ? `(${a.donors.blood_type})` : ""}
+                  {a.donor_name} {a.donor_blood_type ? `(${a.donor_blood_type})` : ""}
                 </p>
               </div>
               <Badge variant="outline">{a.status}</Badge>
