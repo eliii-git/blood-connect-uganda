@@ -82,5 +82,6 @@ Public administrator registration is intentionally disabled. If the project does
 2. Confirm the person's identity and obtain that Auth user's UUID from the dashboard.
 3. Have the project owner or authorised administrator add that UUID to `public.user_roles` with role `admin` using the Supabase SQL editor.
 4. Verify the account can access the administrator screen and approve a test facility.
+5. Confirm ordinary users cannot set their own profile or donor approval status during direct inserts or updates.
 
 Never expose the service-role key or give public users an endpoint that can assign administrator roles. Keep the bootstrap action restricted to the project owner.

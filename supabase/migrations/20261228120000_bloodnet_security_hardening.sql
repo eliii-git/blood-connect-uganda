@@ -1,6 +1,17 @@
 -- BloodNet+ security hardening (phase 1)
 -- Apply only after reviewing this migration and testing in a non-production Supabase project.
 
+-- Profile and donor self-registration must not allow approval-state assignment.
+DROP POLICY IF EXISTS "own profile insert" ON public.profiles;
+CREATE POLICY "own pending profile insert"
+ON public.profiles FOR INSERT TO authenticated
+WITH CHECK (auth.uid() = id AND status = 'pending');
+
+DROP POLICY IF EXISTS "donor self insert" ON public.donors;
+CREATE POLICY "donor self pending insert"
+ON public.donors FOR INSERT TO authenticated
+WITH CHECK (auth.uid() = user_id AND status = 'pending');
+
 -- Facilities: remove anonymous full-row access (including private licence document URLs).
 REVOKE SELECT ON public.hospitals, public.blood_banks FROM anon;
 GRANT SELECT ON public.hospitals, public.blood_banks TO authenticated;
