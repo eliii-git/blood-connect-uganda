@@ -41,6 +41,8 @@ WITH CHECK (
 
 -- Donor table: only the donor and administrators can read the full record.
 -- Approved facilities use the restricted directory function below.
+REVOKE SELECT ON public.donors FROM PUBLIC, anon, authenticated;
+GRANT SELECT ON public.donors TO authenticated;
 DROP POLICY IF EXISTS "donors readable to staff" ON public.donors;
 CREATE POLICY "donors read own or admin"
 ON public.donors FOR SELECT TO authenticated
@@ -66,7 +68,7 @@ RETURNS TABLE (
 LANGUAGE plpgsql
 STABLE
 SECURITY DEFINER
-SET search_path = public, pg_temp
+SET search_path = pg_catalog, public, pg_temp
 AS $$
 BEGIN
   IF auth.uid() IS NULL OR NOT (
@@ -201,7 +203,7 @@ CREATE OR REPLACE FUNCTION public.prevent_response_identity_change()
 RETURNS trigger
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public, pg_temp
+SET search_path = pg_catalog, public, pg_temp
 AS $$
 BEGIN
   IF NOT public.has_role(auth.uid(), 'admin'::public.app_role) AND (
@@ -223,7 +225,7 @@ REVOKE ALL ON FUNCTION public.prevent_response_identity_change() FROM PUBLIC, an
 
 -- Notifications and audit records are written only by trusted server-side code.
 DROP POLICY IF EXISTS "notif insert" ON public.notifications;
-REVOKE INSERT ON public.notifications FROM authenticated;
+REVOKE INSERT ON public.notifications FROM PUBLIC, anon, authenticated;
 DROP POLICY IF EXISTS "notif update own" ON public.notifications;
 CREATE POLICY "notif update own"
 ON public.notifications FOR UPDATE TO authenticated
@@ -231,7 +233,7 @@ USING (auth.uid() = user_id)
 WITH CHECK (auth.uid() = user_id);
 
 DROP POLICY IF EXISTS "audit insert" ON public.audit_logs;
-REVOKE INSERT, UPDATE, DELETE ON public.audit_logs FROM authenticated;
+REVOKE INSERT, UPDATE, DELETE ON public.audit_logs FROM PUBLIC, anon, authenticated;
 
 -- A participant may edit only messages they sent.
 DROP POLICY IF EXISTS "msg update" ON public.messages;
@@ -250,7 +252,7 @@ RETURNS boolean
 LANGUAGE sql
 STABLE
 SECURITY DEFINER
-SET search_path = public
+SET search_path = pg_catalog, public
 AS $$
   SELECT CASE
     WHEN _user_id IS NULL THEN false
@@ -274,7 +276,7 @@ RETURNS boolean
 LANGUAGE sql
 STABLE
 SECURITY DEFINER
-SET search_path = public
+SET search_path = pg_catalog, public
 AS $$
   SELECT CASE
     WHEN _user_id IS NULL THEN false
@@ -332,7 +334,7 @@ CREATE OR REPLACE FUNCTION public.prevent_self_approval()
 RETURNS trigger
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public, pg_temp
+SET search_path = pg_catalog, public, pg_temp
 AS $$
 BEGIN
   IF auth.uid() IS NOT NULL
@@ -373,7 +375,7 @@ RETURNS TABLE (
 LANGUAGE plpgsql
 STABLE
 SECURITY DEFINER
-SET search_path = public, pg_temp
+SET search_path = pg_catalog, public, pg_temp
 AS $$
 BEGIN
   IF auth.uid() IS NULL OR NOT (
@@ -418,7 +420,7 @@ RETURNS TABLE (patient_condition text, notes text)
 LANGUAGE plpgsql
 STABLE
 SECURITY DEFINER
-SET search_path = public, pg_temp
+SET search_path = pg_catalog, public, pg_temp
 AS $$
 BEGIN
   IF auth.uid() IS NULL OR NOT EXISTS (
@@ -442,7 +444,7 @@ REVOKE ALL ON FUNCTION public.get_emergency_private_details(uuid) FROM PUBLIC, a
 GRANT EXECUTE ON FUNCTION public.get_emergency_private_details(uuid) TO authenticated;
 
 -- Do not expose patient_condition or notes through direct table reads.
-REVOKE SELECT ON public.emergency_requests FROM authenticated;
+REVOKE SELECT ON public.emergency_requests FROM PUBLIC, anon, authenticated;
 GRANT SELECT (
   id, hospital_id, created_by, blood_type, units_needed, units_received,
   urgency, status, needed_by, created_at, updated_at
@@ -462,7 +464,7 @@ RETURNS TABLE (
 LANGUAGE sql
 STABLE
 SECURITY DEFINER
-SET search_path = public, pg_temp
+SET search_path = pg_catalog, public, pg_temp
 AS $$
   SELECT
     (SELECT count(*) FROM public.emergency_requests er WHERE er.status = 'open'),
@@ -475,7 +477,7 @@ GRANT EXECUTE ON FUNCTION public.get_dashboard_stats() TO authenticated;
 
 
 -- Facility licence-document URLs are not part of the general authenticated directory.
-REVOKE SELECT ON public.hospitals, public.blood_banks FROM authenticated;
+REVOKE SELECT ON public.hospitals, public.blood_banks FROM PUBLIC, anon, authenticated;
 GRANT SELECT (
   id, owner_id, name, district, city, address, phone, email,
   latitude, longitude, status, created_at, updated_at
