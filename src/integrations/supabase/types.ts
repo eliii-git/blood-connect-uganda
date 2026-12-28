@@ -690,6 +690,68 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      get_dashboard_stats: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          blood_banks: number
+          open_emergencies: number
+          registered_donors: number
+          total_units: number
+        }[]
+      }
+      get_donor_directory: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          blood_type: Database["public"]["Enums"]["blood_type"]
+          city: string
+          district: string
+          full_name: string
+          id: string
+          is_available: boolean
+          last_donation_date: string
+          latitude: number
+          longitude: number
+          phone: string
+          total_donations: number
+        }[]
+      }
+      get_emergency_feed: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          blood_type: Database["public"]["Enums"]["blood_type"]
+          created_at: string
+          hospital_district: string
+          hospital_name: string
+          hospital_phone: string
+          id: string
+          is_mine: boolean
+          needed_by: string
+          status: Database["public"]["Enums"]["request_status"]
+          units_needed: number
+          units_received: number
+          urgency: Database["public"]["Enums"]["urgency_level"]
+        }[]
+      }
+      get_emergency_private_details: {
+        Args: { _request_id: string }
+        Returns: {
+          notes: string
+          patient_condition: string
+        }[]
+      }
+      get_my_appointments: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          created_at: string
+          donor_blood_type: Database["public"]["Enums"]["blood_type"]
+          donor_name: string
+          hospital_district: string
+          hospital_name: string
+          id: string
+          scheduled_at: string
+          status: Database["public"]["Enums"]["appointment_status"]
+        }[]
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
