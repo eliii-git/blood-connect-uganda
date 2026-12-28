@@ -322,11 +322,6 @@ USING (
       WHERE h.id = emergency_requests.hospital_id AND h.status = 'approved'
     )
   )
-  OR EXISTS (
-    SELECT 1 FROM public.emergency_responses er
-    WHERE er.request_id = emergency_requests.id
-      AND er.responder_user_id = auth.uid()
-  )
 );
 
 -- Donors and profile owners cannot approve themselves by changing a status field.
@@ -399,7 +394,7 @@ BEGIN
   RETURN QUERY
   SELECT er.id, er.blood_type, er.units_needed, er.units_received,
          er.urgency, er.status, er.needed_by, er.created_at,
-         (er.created_by = auth.uid()), h.name, h.district, h.phone
+         COALESCE(er.created_by = auth.uid(), false), h.name, h.district, h.phone
   FROM public.emergency_requests er
   LEFT JOIN public.hospitals h ON h.id = er.hospital_id
   WHERE public.has_role(auth.uid(), 'admin'::public.app_role)
