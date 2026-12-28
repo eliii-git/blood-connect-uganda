@@ -1,0 +1,236 @@
+-- BloodNet+ security hardening (phase 1)
+-- Apply only after reviewing this migration and testing in a non-production Supabase project.
+
+-- Facilities: remove anonymous full-row access (including private licence document URLs).
+REVOKE SELECT ON public.hospitals, public.blood_banks FROM anon;
+GRANT SELECT ON public.hospitals, public.blood_banks TO authenticated;
+
+DROP POLICY IF EXISTS "hospitals public read" ON public.hospitals;
+DROP POLICY IF EXISTS "banks public read" ON public.blood_banks;
+CREATE POLICY "approved facilities or owner/admin read hospitals"
+ON public.hospitals FOR SELECT TO authenticated
+USING (
+  status = 'approved'
+  OR owner_id = auth.uid()
+  OR public.has_role(auth.uid(), 'admin'::public.app_role)
+);
+CREATE POLICY "approved facilities or owner/admin read blood banks"
+ON public.blood_banks FOR SELECT TO authenticated
+USING (
+  status = 'approved'
+  OR owner_id = auth.uid()
+  OR public.has_role(auth.uid(), 'admin'::public.app_role)
+);
+
+DROP POLICY IF EXISTS "hospital owner insert" ON public.hospitals;
+CREATE POLICY "verified hospital role creates pending facility"
+ON public.hospitals FOR INSERT TO authenticated
+WITH CHECK (
+  owner_id = auth.uid()
+  AND status = 'pending'
+  AND public.has_role(auth.uid(), 'hospital'::public.app_role)
+);
+DROP POLICY IF EXISTS "bank owner insert" ON public.blood_banks;
+CREATE POLICY "verified bank role creates pending facility"
+ON public.blood_banks FOR INSERT TO authenticated
+WITH CHECK (
+  owner_id = auth.uid()
+  AND status = 'pending'
+  AND public.has_role(auth.uid(), 'blood_bank'::public.app_role)
+);
+
+-- Donor table: only the donor and administrators can read the full record.
+-- Approved facilities use the restricted directory function below.
+DROP POLICY IF EXISTS "donors readable to staff" ON public.donors;
+CREATE POLICY "donors read own or admin"
+ON public.donors FOR SELECT TO authenticated
+USING (
+  user_id = auth.uid()
+  OR public.has_role(auth.uid(), 'admin'::public.app_role)
+);
+
+CREATE OR REPLACE FUNCTION public.get_donor_directory()
+RETURNS TABLE (
+  id uuid,
+  full_name text,
+  blood_type public.blood_type,
+  district text,
+  city text,
+  phone text,
+  latitude double precision,
+  longitude double precision,
+  is_available boolean,
+  last_donation_date date,
+  total_donations integer
+)
+LANGUAGE plpgsql
+STABLE
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+BEGIN
+  IF auth.uid() IS NULL OR NOT (
+    public.has_role(auth.uid(), 'admin'::public.app_role)
+    OR EXISTS (
+      SELECT 1 FROM public.hospitals h
+      WHERE h.owner_id = auth.uid() AND h.status = 'approved'
+    )
+    OR EXISTS (
+      SELECT 1 FROM public.blood_banks b
+      WHERE b.owner_id = auth.uid() AND b.status = 'approved'
+    )
+  ) THEN
+    RAISE EXCEPTION 'Only approved facilities may access the donor directory';
+  END IF;
+
+  RETURN QUERY
+  SELECT d.id, d.full_name, d.blood_type, d.district, d.city, d.phone,
+         d.latitude, d.longitude, d.is_available, d.last_donation_date,
+         d.total_donations
+  FROM public.donors d
+  WHERE d.status = 'approved';
+END;
+$$;
+REVOKE ALL ON FUNCTION public.get_donor_directory() FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.get_donor_directory() TO authenticated;
+
+-- Only approved facilities may create or update their own emergency requests.
+DROP POLICY IF EXISTS "emergencies readable" ON public.emergency_requests;
+CREATE POLICY "emergencies visible to authorised participants"
+ON public.emergency_requests FOR SELECT TO authenticated
+USING (
+  created_by = auth.uid()
+  OR public.has_role(auth.uid(), 'admin'::public.app_role)
+  OR EXISTS (
+    SELECT 1 FROM public.donors d
+    WHERE d.user_id = auth.uid() AND d.status = 'approved'
+  )
+  OR EXISTS (
+    SELECT 1 FROM public.hospitals h
+    WHERE h.owner_id = auth.uid() AND h.status = 'approved'
+  )
+  OR EXISTS (
+    SELECT 1 FROM public.blood_banks b
+    WHERE b.owner_id = auth.uid() AND b.status = 'approved'
+  )
+  OR EXISTS (
+    SELECT 1 FROM public.emergency_responses er
+    WHERE er.request_id = emergency_requests.id
+      AND er.responder_user_id = auth.uid()
+  )
+);
+
+DROP POLICY IF EXISTS "hospital create emergency" ON public.emergency_requests;
+CREATE POLICY "approved hospital creates own emergency"
+ON public.emergency_requests FOR INSERT TO authenticated
+WITH CHECK (
+  created_by = auth.uid()
+  AND EXISTS (
+    SELECT 1 FROM public.hospitals h
+    WHERE h.id = hospital_id
+      AND h.owner_id = auth.uid()
+      AND h.status = 'approved'
+  )
+  AND public.has_role(auth.uid(), 'hospital'::public.app_role)
+);
+
+DROP POLICY IF EXISTS "hospital update emergency" ON public.emergency_requests;
+CREATE POLICY "request owner or admin updates emergency"
+ON public.emergency_requests FOR UPDATE TO authenticated
+USING (
+  created_by = auth.uid()
+  OR public.has_role(auth.uid(), 'admin'::public.app_role)
+)
+WITH CHECK (
+  public.has_role(auth.uid(), 'admin'::public.app_role)
+  OR (
+    created_by = auth.uid()
+    AND EXISTS (
+      SELECT 1 FROM public.hospitals h
+      WHERE h.id = hospital_id
+        AND h.owner_id = auth.uid()
+        AND h.status = 'approved'
+    )
+  )
+);
+
+DROP POLICY IF EXISTS "hospital delete emergency" ON public.emergency_requests;
+CREATE POLICY "request owner or admin deletes emergency"
+ON public.emergency_requests FOR DELETE TO authenticated
+USING (
+  created_by = auth.uid()
+  OR public.has_role(auth.uid(), 'admin'::public.app_role)
+);
+
+-- Emergency responses must represent the authenticated donor or approved bank.
+DROP POLICY IF EXISTS "responses insert" ON public.emergency_responses;
+CREATE POLICY "verified responder creates own response"
+ON public.emergency_responses FOR INSERT TO authenticated
+WITH CHECK (
+  responder_user_id = auth.uid()
+  AND (
+    (
+      donor_id IS NOT NULL
+      AND blood_bank_id IS NULL
+      AND EXISTS (
+        SELECT 1 FROM public.donors d
+        WHERE d.id = donor_id AND d.user_id = auth.uid() AND d.status = 'approved'
+      )
+    )
+    OR
+    (
+      blood_bank_id IS NOT NULL
+      AND donor_id IS NULL
+      AND EXISTS (
+        SELECT 1 FROM public.blood_banks b
+        WHERE b.id = blood_bank_id AND b.owner_id = auth.uid() AND b.status = 'approved'
+      )
+    )
+  )
+);
+
+CREATE OR REPLACE FUNCTION public.prevent_response_identity_change()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+BEGIN
+  IF NOT public.has_role(auth.uid(), 'admin'::public.app_role) AND (
+    NEW.request_id IS DISTINCT FROM OLD.request_id
+    OR NEW.responder_user_id IS DISTINCT FROM OLD.responder_user_id
+    OR NEW.donor_id IS DISTINCT FROM OLD.donor_id
+    OR NEW.blood_bank_id IS DISTINCT FROM OLD.blood_bank_id
+  ) THEN
+    RAISE EXCEPTION 'Response identity and linked records cannot be changed';
+  END IF;
+  RETURN NEW;
+END;
+$$;
+DROP TRIGGER IF EXISTS emergency_response_identity_guard ON public.emergency_responses;
+CREATE TRIGGER emergency_response_identity_guard
+BEFORE UPDATE ON public.emergency_responses
+FOR EACH ROW EXECUTE FUNCTION public.prevent_response_identity_change();
+REVOKE ALL ON FUNCTION public.prevent_response_identity_change() FROM PUBLIC, anon, authenticated;
+
+-- Notifications and audit records are written only by trusted server-side code.
+DROP POLICY IF EXISTS "notif insert" ON public.notifications;
+REVOKE INSERT ON public.notifications FROM authenticated;
+DROP POLICY IF EXISTS "notif update own" ON public.notifications;
+CREATE POLICY "notif update own"
+ON public.notifications FOR UPDATE TO authenticated
+USING (auth.uid() = user_id)
+WITH CHECK (auth.uid() = user_id);
+
+DROP POLICY IF EXISTS "audit insert" ON public.audit_logs;
+REVOKE INSERT, UPDATE, DELETE ON public.audit_logs FROM authenticated;
+
+-- A participant may edit only messages they sent.
+DROP POLICY IF EXISTS "msg update" ON public.messages;
+CREATE POLICY "sender updates own message"
+ON public.messages FOR UPDATE TO authenticated
+USING (sender_id = auth.uid() AND public.is_chat_participant(chat_id, auth.uid()))
+WITH CHECK (sender_id = auth.uid() AND public.is_chat_participant(chat_id, auth.uid()));
+
+-- Keep this trigger helper inaccessible to API roles.
+REVOKE ALL ON FUNCTION public.prevent_response_identity_change() FROM PUBLIC, anon, authenticated;
