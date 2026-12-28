@@ -664,3 +664,8 @@ WITH CHECK (
     WHERE b.id = blood_bank_id AND b.owner_id = auth.uid() AND b.status = 'approved'
   )
 );
+
+
+-- Appointment notes are not part of the shared appointment feed.
+REVOKE SELECT ON public.appointments FROM PUBLIC, anon, authenticated;
+GRANT SELECT (id) ON public.appointments TO authenticated;

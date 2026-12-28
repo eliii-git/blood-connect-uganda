@@ -58,7 +58,7 @@ Use clearly fake names, phone numbers, blood groups, facilities, and emergency r
 9. Confirm emergency responses identify the actual authenticated donor or blood bank.
 10. Confirm donors can book only using their own donor record at an approved hospital.
 11. Confirm pending facilities cannot read or approve appointments.
-12. Confirm only the donor can cancel their appointment and only the approved facility can approve, reject, or reschedule it.
+12. Confirm only the donor can cancel their appointment and only the approved facility can approve, reject, or reschedule it; appointment notes must not be exposed through the shared feed.
 13. Confirm pending blood banks cannot create or change inventory records.
 14. Confirm administrators can review audit records and approve facilities.
 
