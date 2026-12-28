@@ -187,6 +187,14 @@ WITH CHECK (
       )
     )
   )
+  AND EXISTS (
+    SELECT 1
+    FROM public.emergency_requests er
+    JOIN public.hospitals h ON h.id = er.hospital_id
+    WHERE er.id = request_id
+      AND er.status IN ('open', 'partially_fulfilled')
+      AND h.status = 'approved'
+  )
 );
 
 CREATE OR REPLACE FUNCTION public.prevent_response_identity_change()
@@ -307,6 +315,10 @@ USING (
         WHERE b.owner_id = auth.uid() AND b.status = 'approved'
       )
     )
+    AND EXISTS (
+      SELECT 1 FROM public.hospitals h
+      WHERE h.id = emergency_requests.hospital_id AND h.status = 'approved'
+    )
   )
   OR EXISTS (
     SELECT 1 FROM public.emergency_responses er
@@ -389,7 +401,7 @@ BEGIN
   FROM public.emergency_requests er
   LEFT JOIN public.hospitals h ON h.id = er.hospital_id
   WHERE public.has_role(auth.uid(), 'admin'::public.app_role)
-     OR er.status IN ('open', 'partially_fulfilled')
+     OR (er.status IN ('open', 'partially_fulfilled') AND h.status = 'approved')
      OR er.created_by = auth.uid()
      OR EXISTS (
        SELECT 1 FROM public.emergency_responses resp
