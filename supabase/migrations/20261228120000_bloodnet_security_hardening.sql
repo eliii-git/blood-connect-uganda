@@ -367,7 +367,7 @@ RETURNS TABLE (
   status public.request_status,
   needed_by timestamptz,
   created_at timestamptz,
-  created_by uuid,
+  is_mine boolean,
   hospital_name text,
   hospital_district text,
   hospital_phone text
@@ -398,8 +398,8 @@ BEGIN
 
   RETURN QUERY
   SELECT er.id, er.blood_type, er.units_needed, er.units_received,
-         er.urgency, er.status, er.needed_by, er.created_at, er.created_by,
-         h.name, h.district, h.phone
+         er.urgency, er.status, er.needed_by, er.created_at,
+         (er.created_by = auth.uid()), h.name, h.district, h.phone
   FROM public.emergency_requests er
   LEFT JOIN public.hospitals h ON h.id = er.hospital_id
   WHERE public.has_role(auth.uid(), 'admin'::public.app_role)
@@ -497,10 +497,6 @@ ALTER PUBLICATION supabase_realtime DROP TABLE public.emergency_requests;
 CREATE OR REPLACE FUNCTION public.get_my_appointments()
 RETURNS TABLE (
   id uuid,
-  donor_id uuid,
-  donor_user_id uuid,
-  hospital_id uuid,
-  blood_bank_id uuid,
   scheduled_at timestamptz,
   status public.appointment_status,
   created_at timestamptz,
@@ -520,8 +516,7 @@ BEGIN
   END IF;
 
   RETURN QUERY
-  SELECT a.id, a.donor_id, a.donor_user_id, a.hospital_id, a.blood_bank_id,
-         a.scheduled_at, a.status, a.created_at,
+  SELECT a.id, a.scheduled_at, a.status, a.created_at,
          h.name, h.district, d.full_name, d.blood_type
   FROM public.appointments a
   LEFT JOIN public.hospitals h ON h.id = a.hospital_id

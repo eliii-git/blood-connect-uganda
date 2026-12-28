@@ -145,7 +145,7 @@ function Emergencies() {
                     Accept request
                   </Button>
                 )}
-                {e.created_by === user?.id && e.status === "open" && (
+                {e.is_mine && e.status === "open" && (
                   <Button size="sm" variant="outline" onClick={() => cancel.mutate(e.id)}>
                     Cancel
                   </Button>

@@ -678,10 +678,6 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: {
           id: string
-          donor_id: string | null
-          donor_user_id: string | null
-          hospital_id: string | null
-          blood_bank_id: string | null
           scheduled_at: string
           status: Database["public"]["Enums"]["appointment_status"]
           created_at: string
@@ -711,7 +707,7 @@ export type Database = {
           status: Database["public"]["Enums"]["request_status"]
           needed_by: string
           created_at: string
-          created_by: string | null
+          is_mine: boolean
           hospital_name: string | null
           hospital_district: string | null
           hospital_phone: string | null
