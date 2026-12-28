@@ -12,8 +12,9 @@ const SosInput = z.object({
 });
 
 /**
- * Broadcasts a critical SOS request to every account. The caller must be the
- * verified owner of a hospital; identity comes from the bearer token only.
+ * Creates an SOS request for an approved hospital and notifies approved,
+ * registered donors and blood-bank accounts. Patient details are not placed
+ * in broadcast notifications; clinical decisions remain with professionals.
  */
 export const broadcastSos = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
@@ -21,11 +22,13 @@ export const broadcastSos = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
 
-    const { data: isHospital } = await supabase.rpc("has_role", {
+    const { data: isHospital, error: roleError } = await supabase.rpc("has_role", {
       _user_id: userId,
       _role: "hospital",
     });
-    if (!isHospital) throw new Error("Only verified hospitals can raise an SOS");
+    if (roleError || !isHospital) {
+      throw new Error("Only hospital accounts can raise an SOS");
+    }
 
     const { data: hospital, error: hospitalError } = await supabase
       .from("hospitals")
@@ -33,7 +36,9 @@ export const broadcastSos = createServerFn({ method: "POST" })
       .eq("owner_id", userId)
       .maybeSingle();
     if (hospitalError) throw new Error("Could not verify your hospital");
-    if (!hospital) throw new Error("No hospital is linked to your account");
+    if (!hospital || hospital.status !== "approved") {
+      throw new Error("Your hospital must be approved before raising an SOS");
+    }
 
     const { data: request, error } = await supabase
       .from("emergency_requests")
@@ -52,18 +57,40 @@ export const broadcastSos = createServerFn({ method: "POST" })
     if (error) throw new Error(error.message);
 
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const [{ data: donorRows }, { data: bankRows }] = await Promise.all([
+      supabaseAdmin
+        .from("donors")
+        .select("user_id")
+        .eq("status", "approved")
+        .eq("is_available", true)
+        .not("user_id", "is", null),
+      supabaseAdmin
+        .from("blood_banks")
+        .select("owner_id")
+        .eq("status", "approved")
+        .not("owner_id", "is", null),
+    ]);
 
-    const { data: everyone } = await supabaseAdmin.from("profiles").select("id");
-    if (everyone?.length) {
-      await supabaseAdmin.from("notifications").insert(
-        everyone.map((p) => ({
-          user_id: p.id,
+    const recipientIds = Array.from(
+      new Set([
+        ...(donorRows ?? []).map((row) => row.user_id).filter((id): id is string => !!id),
+        ...(bankRows ?? []).map((row) => row.owner_id).filter((id): id is string => !!id),
+      ]),
+    );
+
+    if (recipientIds.length) {
+      const { error: notificationError } = await supabaseAdmin.from("notifications").insert(
+        recipientIds.map((id) => ({
+          user_id: id,
           title: `SOS: ${data.bloodType} blood needed at ${hospital.name}`,
-          body: `${data.units} units within ${data.hours}h. ${data.condition}`,
+          body: `${data.units} units needed within ${data.hours} hours. Contact the hospital for verified details.`,
           kind: "sos",
           link: "/emergencies",
         })),
       );
+      if (notificationError) {
+        console.error("[BloodNet+] SOS notifications could not all be created", notificationError);
+      }
     }
 
     await supabaseAdmin.from("audit_logs").insert({
@@ -74,9 +101,9 @@ export const broadcastSos = createServerFn({ method: "POST" })
       meta: {
         blood_type: data.bloodType,
         units_needed: data.units,
-        recipients: everyone?.length ?? 0,
+        recipients: recipientIds.length,
       },
     });
 
-    return { recipients: everyone?.length ?? 0 };
+    return { recipients: recipientIds.length };
   });

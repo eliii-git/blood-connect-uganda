@@ -19,11 +19,7 @@ export const locateDonors = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) => LocateInput.parse(input))
   .handler(async ({ data, context }) => {
     const { data: donors, error } = await context.supabase
-      .from("donors")
-      .select(
-        "id, full_name, blood_type, district, city, phone, latitude, longitude, is_available, last_donation_date, total_donations",
-      )
-      .limit(300);
+      .rpc("get_donor_directory");
     if (error) throw new Error(error.message);
 
     const origin =

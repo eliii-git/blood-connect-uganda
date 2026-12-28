@@ -4,7 +4,7 @@ import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
 const ProvisionInput = z.object({
-  role: z.enum(["donor", "hospital", "blood_bank", "admin"]),
+  role: z.enum(["donor", "hospital", "blood_bank"]),
   fullName: z.string().trim().min(2).max(120),
   phone: z.string().trim().max(20).optional().nullable(),
   district: z.string().trim().min(2).max(60),
@@ -19,9 +19,8 @@ const ProvisionInput = z.object({
 
 /**
  * Creates the profile, role row and role-specific record for a freshly
- * registered account. Runs with elevated privileges because the caller has no
- * role yet, so the caller's identity is taken from the verified bearer token
- * only - never from the request body.
+ * registered account. Elevated privileges are used only after the caller's
+ * identity has been verified from the bearer token.
  */
 export const provisionAccount = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
@@ -37,17 +36,9 @@ export const provisionAccount = createServerFn({ method: "POST" })
       .maybeSingle();
     if (existing.data) return { role: existing.data.role, created: false };
 
-    let role = data.role;
-    if (role === "admin") {
-      const { count } = await supabaseAdmin
-        .from("user_roles")
-        .select("id", { count: "exact", head: true })
-        .eq("role", "admin");
-      // Only the very first account on the platform may bootstrap as admin.
-      if ((count ?? 0) > 0) role = "donor";
-    }
-
-    const autoApprove = role === "donor" || role === "admin";
+    // Administrator accounts must be provisioned manually by a trusted operator.
+    const role = data.role;
+    const autoApprove = role === "donor";
 
     const profile = await supabaseAdmin.from("profiles").upsert({
       id: userId,

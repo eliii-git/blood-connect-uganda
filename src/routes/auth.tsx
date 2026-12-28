@@ -71,7 +71,7 @@ const signUpSchema = z.object({
     .min(9, "Enter a Ugandan phone number")
     .transform(normalizeUgPhone)
     .refine((v) => UG_PHONE_REGEX.test(v), "Must be a valid +256 number"),
-  role: z.enum(["donor", "hospital", "blood_bank", "admin"]),
+  role: z.enum(["donor", "hospital", "blood_bank"]),
   district: z.string().min(2),
   city: z.string().trim().min(2).max(60),
   bloodType: z.enum(BLOOD_TYPES).optional(),
@@ -272,7 +272,6 @@ function SignUpForm() {
                   <SelectItem value="donor">Donor</SelectItem>
                   <SelectItem value="hospital">Hospital</SelectItem>
                   <SelectItem value="blood_bank">Blood bank</SelectItem>
-                  <SelectItem value="admin">Administrator (first account only)</SelectItem>
                 </SelectContent>
               </Select>
               <FormMessage />

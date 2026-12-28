@@ -674,6 +674,22 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      get_donor_directory: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          id: string
+          full_name: string
+          blood_type: Database["public"]["Enums"]["blood_type"]
+          district: string
+          city: string
+          phone: string | null
+          latitude: number | null
+          longitude: number | null
+          is_available: boolean
+          last_donation_date: string | null
+          total_donations: number
+        }[]
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
