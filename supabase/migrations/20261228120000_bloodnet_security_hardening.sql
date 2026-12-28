@@ -90,9 +90,11 @@ BEGIN
          d.latitude, d.longitude, d.is_available, d.last_donation_date,
          d.total_donations
   FROM public.donors d
-  WHERE d.status = 'approved';
+  WHERE d.status = 'approved'
+  ORDER BY d.total_donations DESC
+  LIMIT 300;
 END;
-$$;
+$;
 REVOKE ALL ON FUNCTION public.get_donor_directory() FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.get_donor_directory() TO authenticated;
 

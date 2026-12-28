@@ -72,3 +72,14 @@ Do not deploy until:
 - The live Supabase project's current policies and migration history have been inspected and reconciled.
 
 A successful repository review is not proof that the deployed application is secure or clinically ready.
+
+
+## Administrator bootstrap
+
+Public administrator registration is intentionally disabled. If the project does not already have an administrator:
+1. Create and verify the administrator's Auth account through the trusted Supabase project dashboard.
+2. Confirm the person's identity and obtain that Auth user's UUID from the dashboard.
+3. Have the project owner or authorised administrator add that UUID to `public.user_roles` with role `admin` using the Supabase SQL editor.
+4. Verify the account can access the administrator screen and approve a test facility.
+
+Never expose the service-role key or give public users an endpoint that can assign administrator roles. Keep the bootstrap action restricted to the project owner.
