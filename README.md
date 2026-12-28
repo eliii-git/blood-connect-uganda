@@ -1,720 +1,112 @@
-# Blood Connect Uganda
+# BloodNet+
 
-BLOODNET+ – PRODUCTION MASTER PROMPT (UGANDA EDITION)
+**BloodNet+** is a Uganda-focused blood-donation coordination software project developed by GamEl Co.'s founder. It is intended to help donors, hospitals and blood banks coordinate around blood requests and availability.
 
-PROJECT OVERVIEW
+> **Important:** BloodNet+ is a software coordination tool. It is not a blood bank, blood supplier, medical service or substitute for professional clinical judgement. Hospitals, blood banks and authorised health professionals must verify donor eligibility, blood compatibility, stock, testing, allocation and transfusion decisions.
 
-Build a production-ready, AI-powered healthcare platform called BloodNet+, designed specifically for Uganda.
+## Current project status
 
-BloodNet+ is a nationwide digital blood donation ecosystem that connects:
+The repository contains a React and TypeScript web application using TanStack Start, Supabase and Tailwind CSS. The source code includes account authentication and role-related workflows, dashboards, emergency request screens, donor and facility views, inventory screens, notifications, and an SOS broadcast flow.
 
-Donors
+The presence of a screen or code path does not by itself mean that a feature has been fully tested, deployed, approved for clinical use or is production-ready. The live deployment and database permissions require separate testing and review.
 
-Hospitals
+### Features represented in the current code
 
-Blood Banks
+- Account sign-in and registration flows backed by Supabase Auth.
+- Role model for donors, hospitals, blood banks and administrators.
+- Profile and organisation data access.
+- Emergency blood-request creation and listing.
+- Emergency response actions for eligible account roles.
+- A hospital SOS flow that creates an emergency request and sends in-app notifications to registered profiles.
+- Blood inventory views and stock-management code.
+- Notifications and audit-log writes in selected workflows.
+- Uganda-specific blood-group and location helpers, including East Africa Time formatting.
 
-Administrators
+### Not yet confirmed as production-ready
 
-in real time to reduce the time required to locate compatible blood during emergencies.
+The following should not be advertised as completed or clinically validated until separately implemented and tested:
 
-This application must function like a real-world SaaS product, not a prototype or static demo.
+- Reliable push/SMS/email delivery to users' phones.
+- Accurate nearby-donor discovery and distance-based ranking.
+- Clinically validated compatibility or donor-eligibility decisions.
+- Live integration with official blood-bank inventory or national health systems.
+- AI-generated clinical or dispatch recommendations.
+- Complete role-by-role security testing and independent penetration testing.
+- Full operational readiness for real patient or donor information.
 
-Every feature should interact with the database.
+Some of these ideas appear in earlier product requirements, but requirements are not proof of implementation.
 
-Every role must be fully functional.
+## Technology
 
-Every page must contain working CRUD operations using Supabase.
+The current project uses:
 
-The application should feel comparable to premium software like Stripe, Linear, Notion, Airbnb, or Apple.
+- React and TypeScript
+- TanStack Start and TanStack Router
+- Supabase Auth and PostgreSQL
+- TanStack Query
+- Tailwind CSS
+- Vite
+- Lucide icons and supporting UI libraries
 
-TARGET COUNTRY
+See `package.json` for the current dependency list.
 
-This platform is built ONLY FOR UGANDA.
+## Run locally
 
-Every feature should reflect Uganda's healthcare ecosystem.
+### Requirements
 
-Use Uganda as the default country everywhere.
+- Node.js (use a current supported LTS release)
+- npm
+- A Supabase project for authentication and database-backed features
 
-Supported cities and districts should include realistic Ugandan locations such as:
+### Setup
 
-Kampala
-
-Wakiso
-
-Mukono
-
-Jinja
-
-Mbarara
-
-Gulu
-
-Mbale
-
-Arua
-
-Masaka
-
-Fort Portal
-
-Kabale
-
-Lira
-
-Soroti
-
-Hoima
-
-Entebbe
-
-Phone numbers must use:
-
-+256
-
-Currency:
-
-UGX (Ugandan Shillings)
-
-Time Zone:
-
-East Africa Time (EAT)
-
-Maps should open in Uganda by default.
-
-TECH STACK
-
-Use:
-
-React
-
-TypeScript
-
-Tailwind CSS
-
-React Router
-
-Supabase Authentication
-
-Supabase PostgreSQL
-
-Supabase Realtime
-
-TanStack Query
-
-React Hook Form
-
-Zod
-
-Framer Motion
-
-Lucide Icons
-
-Create placeholders for:
-
-OpenAI API
-
-Google Maps API
-
-Firebase Cloud Messaging
-
-Twilio
-
-Email Service
-
-The project must compile and run without API keys.
-
-Clearly comment where API keys belong.
-
-APPLICATION REQUIREMENTS
-
-This must NOT behave like a frontend-only demo.
-
-Instead:
-
-• Every form saves data.
-
-• Every edit updates data.
-
-• Every delete removes records.
-
-• Every notification is generated dynamically.
-
-• Every dashboard loads real data from Supabase.
-
-• Authentication is real.
-
-• Permissions are enforced.
-
-• Realtime updates use Supabase Realtime.
-
-AUTHENTICATION
-
-Implement secure authentication.
-
-Support:
-
-Login
-
-Registration
-
-Forgot Password
-
-Email Verification (placeholder)
-
-Session Persistence
-
-Logout
-
-After login automatically redirect users to their own dashboard.
-
-USER ROLES
-
-There are exactly four user roles.
-
-Donor
-
-Hospital
-
-Blood Bank
-
-Admin
-
-Each role has:
-
-Separate dashboard
-
-Separate sidebar
-
-Separate navigation
-
-Separate permissions
-
-Separate profile
-
-Separate settings
-
-Separate notifications
-
-Users must NEVER access another role's pages.
-
-Implement full Role-Based Access Control (RBAC).
-
-DONOR
-
-Donors must be able to:
-
-Register
-
-Edit profile
-
-Upload profile photo
-
-Upload National ID
-
-Manage health information
-
-Manage emergency contact
-
-Enable GPS
-
-Update availability
-
-Accept donation requests
-
-Reject donation requests
-
-Book appointments
-
-Cancel appointments
-
-Reschedule appointments
-
-View nearby hospitals
-
-View nearby blood banks
-
-Receive emergency alerts
-
-Receive notifications
-
-View donation history
-
-Download digital donor card
-
-Earn rewards
-
-Earn badges
-
-Track lives saved
-
-View certificates
-
-Chat with hospitals
-
-Chat with blood banks
-
-Bookmark hospitals
-
-Rate hospitals
-
-View achievements
-
-Manage account settings
-
-Delete account
-
-HOSPITAL
-
-Hospitals must be fully functional.
-
-Hospitals can:
-
-Register hospital
-
-Upload license
-
-Manage hospital profile
-
-Create emergency requests
-
-Cancel emergency requests
-
-View nearby donors
-
-View nearby blood banks
-
-Search compatible donors
-
-View AI recommendations
-
-Track request status
-
-Approve appointments
-
-Reject appointments
-
-Chat with donors
-
-Chat with blood banks
-
-Manage patient requests
-
-Manage blood demand
-
-Manage staff account
-
-Export reports
-
-View analytics
-
-Receive live notifications
-
-Manage emergency queue
-
-Bookmark donors
-
-Rate blood banks
-
-View maps
-
-View dashboard analytics
-
-BLOOD BANK
-
-Blood Banks must have full functionality.
-
-Blood Banks can:
-
-Register
-
-Upload verification documents
-
-Manage profile
-
-Manage inventory
-
-Add blood units
-
-Remove blood units
-
-Update expiry dates
-
-Track stock
-
-Track incoming donations
-
-Track outgoing blood
-
-Receive hospital requests
-
-Accept requests
-
-Reject requests
-
-Chat with hospitals
-
-Chat with donors
-
-Manage appointments
-
-View analytics
-
-Receive emergency alerts
-
-Rate hospitals
-
-Generate inventory reports
-
-Manage notifications
-
-Manage staff
-
-ADMIN
-
-Admin has complete control.
-
-Admin can:
-
-Approve donors
-
-Reject donors
-
-Approve hospitals
-
-Reject hospitals
-
-Approve blood banks
-
-Reject blood banks
-
-Suspend users
-
-Delete users
-
-View analytics
-
-Manage platform settings
-
-View audit logs
-
-View emergencies
-
-Monitor system health
-
-Manage FAQs
-
-Manage announcements
-
-Export reports
-
-Monitor realtime activity
-
-View all users
-
-Manage notifications
-
-Reset accounts
-
-Manage roles
-
-Manage permissions
-
-AI ASSISTANT
-
-Hospitals have an AI assistant.
-
-Hospital types:
-
-"I need 5 units of O Negative in Kampala."
-
-AI returns:
-
-Compatible donors
-
-Nearby blood banks
-
-Estimated arrival
-
-Compatibility score
-
-Distance
-
-Travel time
-
-Contact buttons
-
-Navigation
-
-Chat
-
-Call
-
-Accept
-
-Use placeholder OpenAI integration.
-
-SMART MATCHING ENGINE
-
-Automatically calculate donor ranking using:
-
-Blood compatibility
-
-Distance
-
-Current availability
-
-Eligibility
-
-Hospital priority
-
-Traffic estimate
-
-Travel time
-
-GPS
-
-Age of request
-
-Display Match Score (0–100%).
-
-EMERGENCY MODE
-
-Hospitals create emergencies.
-
-Required fields:
-
-Blood Type
-
-Units Needed
-
-Patient Condition
-
-Urgency
-
-Hospital
-
-Notes
-
-Submitting automatically:
-
-Creates database record
-
-Sends notifications
-
-Updates emergency feed
-
-Updates maps
-
-Starts countdown
-
-Shows realtime responses
-
-REALTIME CHAT
-
-Realtime messaging.
-
-Support:
-
-Hospital ↔ Donor
-
-Hospital ↔ Blood Bank
-
-Blood Bank ↔ Donor
-
-Features:
-
-Typing
-
-Read receipts
-
-Attachments placeholder
-
-Voice placeholder
-
-Location sharing
-
-Search
-
-Reactions
-
-Online indicator
-
-Pinned chats
-
-LIVE MAP
-
-Default country:
-
-Uganda
-
-Display:
-
-Hospitals
-
-Blood Banks
-
-Donors
-
-Emergency requests
-
-Routes
-
-Travel time
-
-Filtering
-
-Radius search
-
-Blood type
-
-Availability
-
-DATABASE
-
-Design a normalized relational database.
-
-Tables include:
-
-Users
-
-Profiles
-
-Donors
-
-Hospitals
-
-BloodBanks
-
-Appointments
-
-EmergencyRequests
-
-EmergencyResponses
-
-Notifications
-
-Messages
-
-Chats
-
-Inventory
-
-BloodUnits
-
-Rewards
-
-Achievements
-
-Certificates
-
-Bookmarks
-
-Ratings
-
-AuditLogs
-
-Settings
-
-Reports
-
-All foreign keys must be correctly related.
-
-Enable Row Level Security (RLS) with policies enforcing RBAC.
-
-SAMPLE DATA
-
-Populate the database with realistic Ugandan data:
-
-Hospitals
-
-Blood banks
-
-Districts
-
-Donors
-
-Emergency requests
-
-Appointments
-
-Messages
-
-Blood inventory
-
-Achievements
-
-Notifications
-
-All names, phone numbers, and locations should resemble realistic Ugandan data.
-
-SECURITY
-
-Implement:
-
-Supabase Auth
-
-Protected routes
-
-Role guards
-
-RLS
-
-Session management
-
-Permission middleware
-
-Secure API placeholders
-
-Audit logging
-
-USER EXPERIENCE
-
-Modern healthcare UI using:
-
-Glassmorphism
-
-Rounded corners
-
-Dark mode
-
-Light mode
-
-Framer Motion animations
-
-Responsive layouts
-
-Loading skeletons
-
-Toast notifications
-
-Error boundaries
-
-Accessibility (WCAG)
-
-Keyboard navigation
-
-Progressive Web App (PWA) support
-
-Offline placeholders
-
-FINAL GOAL
-
-BloodNet+ must behave like a real healthcare management platform rather than a presentation-only prototype.
-
-Every role (Donor, Hospital, Blood Bank, and Admin) must have a complete, working experience with authenticated access, role-based permissions, functional dashboards, real CRUD operations backed by Supabase, realtime updates, realistic Ugandan workflows, and seamless navigation.
-
-The application should be polished enough for a university capstone, hackathon, investor presentation, or deployment after integrating the external APIs.
-
-This project is built and maintained as an open-source healthcare platform.
-
-## Development
-
-Prefer working locally? You need Node.js and npm — [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating).
+1. Clone the repository.
+2. Install dependencies.
+3. Copy `.env.example` to `.env`.
+4. Fill in the Supabase project URL, project ID and publishable key from your own Supabase project.
+5. Start the development server.
 
 ```sh
-git clone <this-repository-url>
-cd <repository-name>
-npm i
+git clone https://github.com/eliii-git/blood-connect-uganda.git
+cd blood-connect-uganda
+npm install
+cp .env.example .env
 npm run dev
 ```
+
+The application uses these client-side environment variable names:
+
+- `VITE_SUPABASE_URL`
+- `VITE_SUPABASE_PUBLISHABLE_KEY`
+- `VITE_SUPABASE_PROJECT_ID`
+
+The non-prefixed `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` and `SUPABASE_PROJECT_ID` variables may also be used by project tooling. Check the source configuration before changing environment variable names.
+
+Never put a Supabase service-role key, database password, private API token or other secret in a `VITE_*` variable or in browser-side code. Do not commit your real `.env` file.
+
+## Database
+
+Database configuration and SQL migrations are in the `supabase/` directory. Review the migrations and Row Level Security policies before connecting real users or sensitive information. A local build or successful login is not proof that database access rules are safe.
+
+Do not use real patient or donor information for development or testing. Use synthetic test data until access controls have been independently reviewed.
+
+## Health and safety boundaries
+
+- BloodNet+ must not decide whether a person is medically eligible to donate.
+- BloodNet+ must not make final blood-compatibility, testing, allocation or transfusion decisions.
+- Hospitals and authorised blood-bank personnel remain responsible for verifying information and handling blood safely.
+- Do not use the platform as an emergency medical service. Users should contact the appropriate hospital or emergency service directly when urgent care is needed.
+
+## Intellectual property and third-party software
+
+BloodNet+ is intended to be maintained as proprietary software. The repository's `PROPRIETARY-NOTICE.md` provides a provisional notice; it is not a complete commercial licence or a legal determination of ownership.
+
+Third-party libraries, tools and services remain subject to their own licences and terms. Review their notices before distributing or commercially deploying the application. Do not assume that this notice changes the licences of dependencies.
+
+## Contributing and permissions
+
+This repository is not offered as an open-source project. Do not copy, modify, redistribute or commercially use the original BloodNet+ project materials without permission from the rightful rights holder. Contact the project owner to discuss authorised access.
+
+## Disclaimer
+
+This project is under development. No guarantee is made that every feature is complete, secure, available or suitable for clinical use. Before any real-world healthcare deployment, obtain appropriate legal, privacy, security and clinical review, and confirm all required approvals with relevant Ugandan authorities and participating health institutions.
