@@ -129,6 +129,7 @@ function Emergencies() {
               </Badge>
             </CardHeader>
             <CardContent className="space-y-3">
+              {e.is_mine && <PrivateRequestDetails requestId={e.id} />}
               <div className="flex flex-wrap gap-2 text-xs">
                 <Badge variant="outline">{e.status}</Badge>
                 <Badge variant="outline">{timeLeft(e.needed_by)}</Badge>
@@ -303,5 +304,47 @@ function NewEmergencyDialog() {
         </div>
       </DialogContent>
     </Dialog>
+  );
+}
+
+
+function PrivateRequestDetails({ requestId }: { requestId: string }) {
+  const [expanded, setExpanded] = useState(false);
+  const details = useQuery({
+    queryKey: ["emergency-private-details", requestId],
+    enabled: expanded,
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc("get_emergency_private_details", {
+        _request_id: requestId,
+      });
+      if (error) throw error;
+      return data?.[0] ?? null;
+    },
+  });
+
+  return (
+    <div className="rounded-lg border border-border p-3">
+      <Button
+        size="sm"
+        variant="ghost"
+        onClick={() => setExpanded((value) => !value)}
+      >
+        {expanded ? "Hide private details" : "View private details"}
+      </Button>
+      {expanded && (
+        <div className="mt-2 space-y-1 text-sm">
+          {details.isLoading && <p className="text-muted-foreground">Loading details…</p>}
+          {details.error && <p className="text-destructive">Could not load private details.</p>}
+          {details.data && (
+            <>
+              <p>{details.data.patient_condition}</p>
+              {details.data.notes && (
+                <p className="text-xs text-muted-foreground">{details.data.notes}</p>
+              )}
+            </>
+          )}
+        </div>
+      )}
+    </div>
   );
 }
