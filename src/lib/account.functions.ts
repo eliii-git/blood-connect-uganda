@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { assertAccountComplete } from "@/lib/registration";
 
 const ProvisionInput = z.object({
   role: z.enum(["donor", "hospital", "blood_bank"]),
@@ -10,10 +11,7 @@ const ProvisionInput = z.object({
   district: z.string().trim().min(2).max(60),
   city: z.string().trim().min(2).max(60),
   email: z.string().trim().email().max(255),
-  bloodType: z
-    .enum(["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"])
-    .optional()
-    .nullable(),
+  bloodType: z.enum(["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"]).optional().nullable(),
   organisationName: z.string().trim().max(160).optional().nullable(),
 });
 
@@ -34,7 +32,35 @@ export const provisionAccount = createServerFn({ method: "POST" })
       .select("role")
       .eq("user_id", userId)
       .maybeSingle();
-    if (existing.data) return { role: existing.data.role, created: false };
+    if (existing.error) throw new Error(existing.error.message);
+    if (existing.data) {
+      const role = existing.data.role;
+      const profile = await supabaseAdmin
+        .from("profiles")
+        .select("id")
+        .eq("id", userId)
+        .maybeSingle();
+      if (profile.error) throw new Error(profile.error.message);
+      const record =
+        role === "donor"
+          ? await supabaseAdmin.from("donors").select("id").eq("user_id", userId).maybeSingle()
+          : role === "hospital"
+            ? await supabaseAdmin
+                .from("hospitals")
+                .select("id")
+                .eq("owner_id", userId)
+                .maybeSingle()
+            : role === "blood_bank"
+              ? await supabaseAdmin
+                  .from("blood_banks")
+                  .select("id")
+                  .eq("owner_id", userId)
+                  .maybeSingle()
+              : null;
+      if (record?.error) throw new Error(record.error.message);
+      assertAccountComplete(!!profile.data, role === "admin" || !!record?.data);
+      return { role, created: false };
+    }
 
     // Administrator accounts must be provisioned manually by a trusted operator.
     const role = data.role;
@@ -49,9 +75,7 @@ export const provisionAccount = createServerFn({ method: "POST" })
     });
     if (profile.error) throw new Error(profile.error.message);
 
-    const roleRow = await supabaseAdmin
-      .from("user_roles")
-      .insert({ user_id: userId, role });
+    const roleRow = await supabaseAdmin.from("user_roles").insert({ user_id: userId, role });
     if (roleRow.error) throw new Error(roleRow.error.message);
 
     if (role === "donor") {

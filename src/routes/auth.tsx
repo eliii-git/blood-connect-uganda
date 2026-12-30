@@ -30,6 +30,7 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 import { provisionAccount } from "@/lib/account.functions";
+import { shouldRedirectFromAuth } from "@/lib/registration";
 import { BLOOD_TYPES, UGANDA_DISTRICTS, UG_PHONE_REGEX, normalizeUgPhone } from "@/lib/uganda";
 
 const searchSchema = z.object({
@@ -86,8 +87,10 @@ function AuthPage() {
   const { user, loading } = useAuth();
 
   useEffect(() => {
-    if (!loading && user) navigate({ to: "/dashboard", replace: true });
-  }, [user, loading, navigate]);
+    if (shouldRedirectFromAuth(mode, loading, !!user)) {
+      navigate({ to: "/dashboard", replace: true });
+    }
+  }, [mode, user, loading, navigate]);
 
   return (
     <main className="flex min-h-screen items-center justify-center bg-hero px-4 py-12">
